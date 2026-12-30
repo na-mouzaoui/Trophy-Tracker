@@ -19,6 +19,7 @@ abstract final class AppColors {
   static const gold = Color(0xFFF2C14E);
   static const silver = Color(0xFFB4BFD0);
   static const bronze = Color(0xFFD08A5E);
+  static const danger = Color(0xFFE5484D);
 }
 
 abstract final class AppTheme {

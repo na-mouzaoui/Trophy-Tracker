@@ -2,7 +2,7 @@
 
 Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : chercher un jeu, ajouter sa liste de trophées, cocher ceux que l'on obtient et suivre sa progression — avec solutions, vidéos, astuces personnelles et statistiques, le tout stocké sur le téléphone et utilisable hors ligne.
 
-> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française) et bibliothèque locale (Drift) avec cochage persistant. Les guides, statistiques et la sauvegarde arrivent aux étapes suivantes.
+> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française), bibliothèque locale (Drift) avec filtres, tri, retrait d'un jeu et cochage persistant, écran statistiques. Les guides et la sauvegarde arrivent aux étapes suivantes.
 
 ## Périmètre V1
 
@@ -35,9 +35,10 @@ lib/
   app/            application, thème, routeur, coque à onglets
   core/           domaine (jeux, trophées, progression), réseau PSNTL, formatage, widgets
   features/
-    library/      bibliothèque locale (Drift), dépôt et écran Bibliothèque
+    library/      bibliothèque locale (Drift), dépôt et écran Bibliothèque (filtres, tri)
     search/       recherche de jeux
-    game_detail/  page trophées d'un jeu (cochage, filtres, secrets)
+    game_detail/  page trophées d'un jeu (cochage, filtres, secrets, retrait)
+    stats/        écran Statistiques (palmarès global)
 test/             tests unitaires et de widgets + fixtures réelles
 integration_test/ tests d'intégration (étapes ultérieures)
 docs/             décisions techniques et documentation des sources
@@ -75,7 +76,7 @@ Projet non officiel, sans affiliation avec Sony Interactive Entertainment. PlayS
 | A | Spike des sources externes (PSNTL, PowerPyx) + fixtures + doc | fait |
 | B | Domaine, base Drift, dépôt local, fiche jeu et cochage | fait |
 | C | Source PSNTL, recherche, ajout de vrais jeux | fait |
-| D | Statistiques, filtres et tri de la bibliothèque | `v0.3.0` |
+| D | Statistiques, filtres et tri de la bibliothèque | fait |
 | E | Guides, détail d'un trophée, notes personnelles | `v0.4.0` |
 | F | Sauvegarde JSON, import / export, réglages | `v0.5.0` |
 | G | Finition, accessibilité, performances, bugs terrain | `v0.9.x` |

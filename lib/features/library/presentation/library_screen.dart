@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,46 +8,83 @@ import '../../../core/domain/progress.dart';
 import '../../../core/format.dart';
 import '../../../core/widgets/game_cover.dart';
 import '../../../core/widgets/platform_pill.dart';
+import '../../../core/widgets/progress_ring.dart';
 import '../application/library_providers.dart';
 
-/// Écran Bibliothèque : tableau de bord global + jeux suivis.
-class LibraryScreen extends ConsumerWidget {
+enum _LibraryFilter { all, active, completed, platinum }
+
+enum _LibrarySort { recent, progress, title }
+
+/// Écran Bibliothèque : tableau de bord global, filtres, tri et jeux suivis.
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  _LibraryFilter _filter = _LibraryFilter.all;
+  _LibrarySort _sort = _LibrarySort.recent;
+
+  @override
+  Widget build(BuildContext context) {
     final libraryAsync = ref.watch(libraryProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
         child: libraryAsync.when(
-          loading: () =>
-              _LibraryContent(theme: theme, library: const [], loading: true),
-          error: (error, stackTrace) =>
-              _LibraryContent(theme: theme, library: const []),
-          data: (library) => _LibraryContent(theme: theme, library: library),
+          loading: () => _buildContent(theme, const [], loading: true),
+          error: (error, stackTrace) => _buildContent(theme, const []),
+          data: (library) => _buildContent(theme, library),
         ),
       ),
     );
   }
-}
 
-class _LibraryContent extends StatelessWidget {
-  const _LibraryContent({
-    required this.theme,
-    required this.library,
-    this.loading = false,
-  });
-
-  final ThemeData theme;
-  final List<LibraryGame> library;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildContent(
+    ThemeData theme,
+    List<LibraryGame> library, {
+    bool loading = false,
+  }) {
     final hasGames = library.isNotEmpty;
     final stats = hasGames ? computeLibraryStats(library) : null;
+
+    final rows = [
+      for (final entry in library)
+        (entry: entry, progress: computeProgress(entry)),
+    ];
+    final counts = <_LibraryFilter, int>{
+      _LibraryFilter.all: rows.length,
+      _LibraryFilter.active: rows.where((row) => !row.progress.complete).length,
+      _LibraryFilter.completed: rows
+          .where((row) => row.progress.complete)
+          .length,
+      _LibraryFilter.platinum: rows
+          .where((row) => row.progress.platinumEarned)
+          .length,
+    };
+
+    final visible =
+        rows.where((row) {
+          return switch (_filter) {
+            _LibraryFilter.all => true,
+            _LibraryFilter.active => !row.progress.complete,
+            _LibraryFilter.completed => row.progress.complete,
+            _LibraryFilter.platinum => row.progress.platinumEarned,
+          };
+        }).toList()..sort((a, b) {
+          return switch (_sort) {
+            _LibrarySort.recent => b.entry.addedAt.compareTo(a.entry.addedAt),
+            _LibrarySort.progress => b.progress.percent.compareTo(
+              a.progress.percent,
+            ),
+            _LibrarySort.title => a.entry.game.title.toLowerCase().compareTo(
+              b.entry.game.title.toLowerCase(),
+            ),
+          };
+        });
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -83,6 +118,58 @@ class _LibraryContent extends StatelessWidget {
               ),
           ],
         ),
+        if (hasGames) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _LibraryChip(
+                        label: 'Tous',
+                        count: counts[_LibraryFilter.all]!,
+                        selected: _filter == _LibraryFilter.all,
+                        onTap: () =>
+                            setState(() => _filter = _LibraryFilter.all),
+                      ),
+                      const SizedBox(width: 8),
+                      _LibraryChip(
+                        label: 'À compléter',
+                        count: counts[_LibraryFilter.active]!,
+                        selected: _filter == _LibraryFilter.active,
+                        onTap: () =>
+                            setState(() => _filter = _LibraryFilter.active),
+                      ),
+                      const SizedBox(width: 8),
+                      _LibraryChip(
+                        label: 'Terminés',
+                        count: counts[_LibraryFilter.completed]!,
+                        selected: _filter == _LibraryFilter.completed,
+                        onTap: () =>
+                            setState(() => _filter = _LibraryFilter.completed),
+                      ),
+                      const SizedBox(width: 8),
+                      _LibraryChip(
+                        label: 'Platines',
+                        count: counts[_LibraryFilter.platinum]!,
+                        selected: _filter == _LibraryFilter.platinum,
+                        onTap: () =>
+                            setState(() => _filter = _LibraryFilter.platinum),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _SortButton(
+                sort: _sort,
+                onChanged: (sort) => setState(() => _sort = sort),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         if (loading && !hasGames)
           const Padding(
@@ -91,12 +178,168 @@ class _LibraryContent extends StatelessWidget {
           )
         else if (!hasGames)
           const _EmptyGames()
+        else if (visible.isEmpty)
+          _EmptyFilterView(
+            onShowAll: () => setState(() => _filter = _LibraryFilter.all),
+          )
         else
-          for (final entry in library) ...[
-            _GameCard(entry: entry),
+          for (final row in visible) ...[
+            _GameCard(entry: row.entry),
             const SizedBox(height: 12),
           ],
       ],
+    );
+  }
+}
+
+class _LibraryChip extends StatelessWidget {
+  const _LibraryChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.85)
+                      : AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SortButton extends StatelessWidget {
+  const _SortButton({required this.sort, required this.onChanged});
+
+  final _LibrarySort sort;
+  final ValueChanged<_LibrarySort> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<_LibrarySort>(
+      tooltip: 'Trier',
+      color: AppColors.surfaceHigh,
+      initialValue: sort,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final option in _LibrarySort.values)
+          PopupMenuItem(
+            value: option,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: option == sort
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: AppColors.primarySoft,
+                        )
+                      : null,
+                ),
+                Text(_sortLabel(option)),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Icon(
+          Icons.swap_vert_rounded,
+          size: 18,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+String _sortLabel(_LibrarySort sort) {
+  return switch (sort) {
+    _LibrarySort.recent => 'Plus récents',
+    _LibrarySort.progress => 'Progression',
+    _LibrarySort.title => 'Titre (A → Z)',
+  };
+}
+
+class _EmptyFilterView extends StatelessWidget {
+  const _EmptyFilterView({required this.onShowAll});
+
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Aucun jeu dans cette vue',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: onShowAll,
+            child: const Text('Voir tous les jeux'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -127,7 +370,7 @@ class _OverviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _ProgressRing(percent: stats?.percent, size: 92),
+              ProgressRing(percent: stats?.percent, size: 92),
               const SizedBox(width: 18),
               Expanded(
                 child: Column(
@@ -307,72 +550,6 @@ class _TypeTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProgressRing extends StatelessWidget {
-  const _ProgressRing({required this.percent, required this.size});
-
-  final double? percent;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = percent;
-    final label = value == null ? '—' : formatPercentFr(value);
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _RingPainter(percent: value),
-        child: Center(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.percent});
-
-  final double? percent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 9.0;
-    final center = size.center(Offset.zero);
-    final radius = (size.shortestSide - stroke) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = AppColors.border;
-    canvas.drawCircle(center, radius, track);
-
-    final value = percent;
-    if (value == null) return;
-    final clamped = (value / 100).clamp(0.0, 1.0).toDouble();
-    if (clamped == 0) return;
-
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(
-        colors: [AppColors.primary, AppColors.accent],
-        transform: GradientRotation(-math.pi / 2),
-      ).createShader(rect);
-    canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * clamped, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
-      oldDelegate.percent != percent;
 }
 
 class _EmptyGames extends StatelessWidget {

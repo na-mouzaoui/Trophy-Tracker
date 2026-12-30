@@ -34,6 +34,11 @@ class AppShell extends StatelessWidget {
               selectedIcon: Icon(Icons.search_rounded),
               label: 'Recherche',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
+              label: 'Statistiques',
+            ),
           ],
         ),
       ),

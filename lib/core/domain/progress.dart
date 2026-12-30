@@ -72,6 +72,7 @@ class LibraryStats {
     required this.points,
     required this.earnedByType,
     required this.totalsByType,
+    required this.byPlatform,
   });
 
   final int games;
@@ -82,6 +83,7 @@ class LibraryStats {
   final int points;
   final Map<TrophyType, int> earnedByType;
   final Map<TrophyType, int> totalsByType;
+  final Map<String, int> byPlatform;
 
   double get percent => total == 0 ? 0 : earned / total * 100;
 
@@ -93,6 +95,7 @@ class LibraryStats {
 LibraryStats computeLibraryStats(List<LibraryGame> library) {
   final earnedByType = {for (final type in TrophyType.values) type: 0};
   final totalsByType = {for (final type in TrophyType.values) type: 0};
+  final byPlatform = <String, int>{'PS4': 0, 'PS5': 0};
   var completedGames = 0;
   var platinumGames = 0;
   var earned = 0;
@@ -106,6 +109,8 @@ LibraryStats computeLibraryStats(List<LibraryGame> library) {
     points += progress.points;
     if (progress.complete) completedGames++;
     if (progress.platinumEarned) platinumGames++;
+    byPlatform[entry.game.platform] =
+        (byPlatform[entry.game.platform] ?? 0) + 1;
     for (final type in TrophyType.values) {
       earnedByType[type] = earnedByType[type]! + progress.earnedOf(type);
       totalsByType[type] = totalsByType[type]! + progress.totalOf(type);
@@ -121,5 +126,6 @@ LibraryStats computeLibraryStats(List<LibraryGame> library) {
     points: points,
     earnedByType: earnedByType,
     totalsByType: totalsByType,
+    byPlatform: byPlatform,
   );
 }

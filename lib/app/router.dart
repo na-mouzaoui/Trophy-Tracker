@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/game_detail/presentation/game_trophies_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/search/presentation/search_screen.dart';
+import '../features/stats/presentation/stats_screen.dart';
 import 'shell/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -31,6 +32,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/search',
                 builder: (context, state) => const SearchScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/stats',
+                builder: (context, state) => const StatsScreen(),
               ),
             ],
           ),

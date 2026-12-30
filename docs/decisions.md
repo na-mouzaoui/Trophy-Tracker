@@ -10,8 +10,8 @@ Journal court des choix structurants. Une décision = un titre, un contexte, un 
 
 ## 0002 — Navigation : go_router
 
-- **Contexte :** deux onglets persistants (Bibliothèque, Recherche) et une page trophées par jeu à ouvrir par-dessus.
-- **Choix :** `go_router` avec `StatefulShellRoute.indexedStack` pour les deux onglets et une route racine `/game?slug=…` pour la page trophées (paramètre en query pour préserver les slugs encodés de PSNTL).
+- **Contexte :** trois onglets persistants (Bibliothèque, Recherche, Statistiques) et une page trophées par jeu à ouvrir par-dessus.
+- **Choix :** `go_router` avec `StatefulShellRoute.indexedStack` pour les onglets et une route racine `/game?slug=…` pour la page trophées (paramètre en query pour préserver les slugs encodés de PSNTL).
 - **Conséquence :** chaque onglet garde son état ; la page trophées couvre la navigation basse et se ferme avec le bouton retour.
 
 ## 0003 — Stockage local : Drift

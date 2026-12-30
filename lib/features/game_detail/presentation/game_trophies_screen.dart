@@ -73,6 +73,41 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
     );
   }
 
+  Future<void> _confirmRemove() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Retirer ce jeu ?'),
+        content: const Text(
+          'La progression enregistrée pour ce jeu sera supprimée.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await ref.read(libraryRepositoryProvider).removeGame(widget.slug);
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.slug.isEmpty) {
@@ -136,7 +171,18 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(title: game.title, onBack: _goBack),
+            _TopBar(
+              title: game.title,
+              onBack: _goBack,
+              trailing: IconButton(
+                onPressed: _confirmRemove,
+                tooltip: 'Retirer ce jeu',
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
@@ -207,15 +253,16 @@ class _ScaffoldFrame extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onBack});
+  const _TopBar({required this.title, required this.onBack, this.trailing});
 
   final String title;
   final VoidCallback onBack;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 16, 8),
+      padding: const EdgeInsets.fromLTRB(6, 6, 10, 8),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
@@ -237,6 +284,7 @@ class _TopBar extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
+          ?trailing,
         ],
       ),
     );

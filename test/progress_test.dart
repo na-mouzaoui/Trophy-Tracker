@@ -6,12 +6,13 @@ LibraryGame _game({
   required String slug,
   required List<Trophy> trophies,
   Map<String, DateTime> earned = const {},
+  String platform = 'PS5',
 }) {
   return LibraryGame(
     game: GameDetail(
       slug: slug,
       title: slug,
-      platform: 'PS5',
+      platform: platform,
       groups: [
         TrophyGroup(
           id: 'base',
@@ -79,6 +80,7 @@ void main() {
       );
       final partial = _game(
         slug: 'b',
+        platform: 'PS4',
         trophies: _trophies,
         earned: {'4': DateTime(2026)},
       );
@@ -94,6 +96,8 @@ void main() {
       expect(stats.percent, closeTo(62.5, 0.001));
       expect(stats.earnedByType[TrophyType.bronze], 2);
       expect(stats.totalsByType[TrophyType.platinum], 2);
+      expect(stats.byPlatform['PS5'], 1);
+      expect(stats.byPlatform['PS4'], 1);
     });
   });
 }

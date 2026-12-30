@@ -44,6 +44,34 @@ LibraryGame _demoEntry() {
   );
 }
 
+LibraryGame _completeEntry() {
+  return LibraryGame(
+    game: const GameDetail(
+      slug: 'done-ps4',
+      title: 'Echoes of Kael',
+      platform: 'PS4',
+      groups: [
+        TrophyGroup(
+          id: 'base',
+          name: 'Jeu de base',
+          isDlc: false,
+          trophies: [
+            Trophy(
+              id: '1',
+              name: 'Platine',
+              description: 'Tout terminer.',
+              type: TrophyType.platinum,
+              rarity: 4.2,
+            ),
+          ],
+        ),
+      ],
+    ),
+    earned: {'1': DateTime(2026, 12, 30)},
+    addedAt: DateTime(2026, 12, 29),
+  );
+}
+
 class _FakeRepository implements LibraryRepository {
   _FakeRepository([List<LibraryGame> initial = const []]) : _games = initial;
 
@@ -104,7 +132,10 @@ class _FakeRepository implements LibraryRepository {
   ) async {}
 
   @override
-  Future<void> removeGame(String slug) async {}
+  Future<void> removeGame(String slug) async {
+    _games = _games.where((entry) => entry.game.slug != slug).toList();
+    _controller.add(_games);
+  }
 }
 
 Future<void> _pumpApp(WidgetTester tester, _FakeRepository repository) async {
@@ -171,4 +202,71 @@ void main() {
       expect(find.textContaining('Obtenu le'), findsOneWidget);
     },
   );
+
+  testWidgets('filtres de la bibliothèque : Terminés, Platines, À compléter', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pumpApp(tester, _FakeRepository([_demoEntry(), _completeEntry()]));
+
+    expect(find.text('Nebula Drift'), findsOneWidget);
+    expect(find.text('Echoes of Kael'), findsOneWidget);
+
+    await tester.tap(find.text('Terminés'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nebula Drift'), findsNothing);
+    expect(find.text('Echoes of Kael'), findsOneWidget);
+
+    await tester.tap(find.text('Platines'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nebula Drift'), findsNothing);
+    expect(find.text('Echoes of Kael'), findsOneWidget);
+
+    await tester.tap(find.text('À compléter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nebula Drift'), findsOneWidget);
+    expect(find.text('Echoes of Kael'), findsNothing);
+
+    await tester.tap(find.text('Tous'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nebula Drift'), findsOneWidget);
+    expect(find.text('Echoes of Kael'), findsOneWidget);
+  });
+
+  testWidgets('l’onglet Statistiques affiche le palmarès', (tester) async {
+    await _pumpApp(tester, _FakeRepository([_demoEntry(), _completeEntry()]));
+
+    await tester.tap(find.byIcon(Icons.bar_chart_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Statistiques'), findsWidgets);
+    expect(find.text('JEUX SUIVIS'), findsOneWidget);
+    expect(find.text('1 / 3 trophées'), findsOneWidget);
+    expect(find.text('300 pts'), findsWidgets);
+    expect(find.text('PLATINES'), findsOneWidget);
+  });
+
+  testWidgets('retirer un jeu depuis sa page avec confirmation', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _FakeRepository([_demoEntry()]));
+
+    await tester.tap(find.text('Nebula Drift'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Retirer ce jeu ?'), findsOneWidget);
+
+    await tester.tap(find.text('Retirer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ma bibliothèque'), findsOneWidget);
+    expect(find.text('Nebula Drift'), findsNothing);
+    expect(find.text('Aucun jeu'), findsOneWidget);
+  });
 }
