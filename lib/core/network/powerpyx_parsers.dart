@@ -226,10 +226,17 @@ class GuideCandidate {
   final int extra;
 }
 
-double _scoreSlug(String gameTitle, String platform, String slug) {
+/// Note la correspondance entre un titre de jeu et un slug de guide.
+({double score, double coverage, int extra}) scoreGuideSlug({
+  required String gameTitle,
+  required String platform,
+  required String slug,
+}) {
   final titleSet = titleTokens(gameTitle).toSet();
   final slugSet = titleTokens(slug).toSet();
-  if (titleSet.isEmpty || slugSet.isEmpty) return 0;
+  if (titleSet.isEmpty || slugSet.isEmpty) {
+    return (score: 0, coverage: 0, extra: 0);
+  }
 
   var common = 0;
   for (final token in titleSet) {
@@ -237,13 +244,18 @@ double _scoreSlug(String gameTitle, String platform, String slug) {
   }
   final coverage = common / titleSet.length;
   final precision = common / slugSet.length;
+  final extra = slugSet.length - common;
   var score = coverage * 0.75 + precision * 0.25;
 
   final slugLower = slug.toLowerCase();
   final slugPs5 = RegExp(r'(^|-)ps5(-|$)').hasMatch(slugLower);
   final slugPs4 = RegExp(r'(^|-)ps4(-|$)').hasMatch(slugLower);
-  if (platform == 'PS4' && slugPs5 && !slugPs4) return 0;
-  if (platform == 'PS5' && slugPs4 && !slugPs5) return 0;
+  if (platform == 'PS4' && slugPs5 && !slugPs4) {
+    return (score: 0, coverage: coverage, extra: extra);
+  }
+  if (platform == 'PS5' && slugPs4 && !slugPs5) {
+    return (score: 0, coverage: coverage, extra: extra);
+  }
   if ((platform == 'PS5' && slugPs5) || (platform == 'PS4' && slugPs4)) {
     score += 0.05;
   }
@@ -258,7 +270,7 @@ double _scoreSlug(String gameTitle, String platform, String slug) {
   } else if (!titleIsRemaster && slugIsRemaster) {
     score -= 0.02;
   }
-  return score;
+  return (score: score, coverage: coverage, extra: extra);
 }
 
 /// Classe les candidats renvoyés par la recherche WordPress de PowerPyx.
@@ -279,24 +291,21 @@ List<GuideCandidate> rankGuideCandidates({
     final content = contentRaw is Map
         ? '${contentRaw['rendered'] ?? ''}'
         : '${raw['content'] ?? ''}';
-    final score = _scoreSlug(gameTitle, platform, slug);
-    final titleSet = titleTokens(gameTitle).toSet();
-    final slugSet = titleTokens(slug).toSet();
-    var common = 0;
-    for (final token in titleSet) {
-      if (slugSet.contains(token)) common++;
-    }
-    final coverage = titleSet.isEmpty ? 0.0 : common / titleSet.length;
-    if (coverage < 0.6 || score < 0.55) continue;
+    final scoring = scoreGuideSlug(
+      gameTitle: gameTitle,
+      platform: platform,
+      slug: slug,
+    );
+    if (scoring.coverage < 0.6 || scoring.score < 0.55) continue;
     ranked.add(
       GuideCandidate(
         slug: slug,
         url: '${raw['link'] ?? ''}',
         title: title,
         content: content,
-        score: score,
-        coverage: coverage,
-        extra: slugSet.length - common,
+        score: scoring.score,
+        coverage: scoring.coverage,
+        extra: scoring.extra,
       ),
     );
   }
@@ -315,16 +324,26 @@ final _youtubeRe = RegExp(
   caseSensitive: false,
 );
 
+final _dataEmbedRe = RegExp(
+  r'''data-embed=["']([A-Za-z0-9_-]{11})["']''',
+  caseSensitive: false,
+);
+
 List<String> extractYouTubeIds(String html) {
   final ids = <String>[];
   for (final match in _youtubeRe.allMatches(html)) {
     final id = match.group(1)!;
     if (!ids.contains(id)) ids.add(id);
   }
+  for (final match in _dataEmbedRe.allMatches(html)) {
+    final id = match.group(1)!;
+    if (!ids.contains(id)) ids.add(id);
+  }
   return ids;
 }
 
-String _solutionToPlainText(String html) {
+/// Convertit le HTML d'une solution en texte brut lisible.
+String solutionToPlainText(String html) {
   var source = html
       .replaceAll(
         RegExp(r'<(script|style|iframe)[\s\S]*?</\1>', caseSensitive: false),
@@ -425,7 +444,7 @@ ParsedGuide? parseGuideContent({
           name: name,
           description: description,
           type: typeMatch?.group(1)?.toLowerCase(),
-          solution: _solutionToPlainText(detailHtml),
+          solution: solutionToPlainText(detailHtml),
           videoIds: extractYouTubeIds(detailHtml),
         ),
       );
@@ -509,7 +528,7 @@ List<GuideEntry> _parseLegacyGuide(String html) {
         name: name,
         description: description,
         type: header.trophyType,
-        solution: _solutionToPlainText(detailHtml),
+        solution: solutionToPlainText(detailHtml),
         videoIds: extractYouTubeIds(detailHtml),
       ),
     );
@@ -555,15 +574,19 @@ ParsedGuide? pickGuideForTrophies({
   return best;
 }
 
-/// Apparie les entrées du guide aux trophées du jeu (par nom anglais normalisé).
+/// Apparie les entrées du guide aux trophées du jeu. Les noms français et
+/// anglais d'origine sont tous deux reconnus (guides anglophones ou français).
 Map<String, GuideEntry> matchGuideEntries(
   List<GuideEntry> entries,
   List<Trophy> trophies,
 ) {
   final byName = <String, String>{};
   for (final trophy in trophies) {
-    final key = normalizeTrophyName(trophy.nameEn ?? trophy.name);
-    if (key.isNotEmpty) byName.putIfAbsent(key, () => trophy.id);
+    for (final value in [trophy.nameEn, trophy.name]) {
+      if (value == null) continue;
+      final key = normalizeTrophyName(value);
+      if (key.isNotEmpty) byName.putIfAbsent(key, () => trophy.id);
+    }
   }
 
   final matched = <String, GuideEntry>{};

@@ -88,12 +88,34 @@ Réponse JSON : `{ "success": true, "data": { "game_title", "trophies": [ { "tro
 - Traduction : les solutions anglaises sont traduites en français sur l'appareil (ML Kit,
   modèles téléchargés au premier usage) ; le résultat est mis en cache en base locale.
 
+## PSTHC — solutions en français
+
+- Base : `https://www.psthc.fr`.
+- Recherche : `GET /search?q={titre}` (HTML), cartes `div.horizontal-game-block.game` avec
+  titre, plateforme (`jeu-pf-ps5`…), nombre de trophées et lien de guide éventuel.
+- Guide : `GET /games/{slug}/guide`, puis pages DLC `GET /games/{slug}/guide/dlc/{id}`
+  découvertes depuis les liens de la page de base. Chaque trophée est une
+  `div.guide_line` (`data-name`, `data-niveau`, `.guide_trophy_guide`) ; les vidéos sont des
+  `<div class="youtube" data-embed="{id}">`. Les pages DLC contiennent les trophées des
+  extensions (Astro Bot : 44 entrées de base + 4 pages DLC = 63 entrées).
+- Sélection : même score de correspondance titre/plateforme que PowerPyx, puis validation
+  en vérifiant que le guide couvre réellement les trophées du jeu (≥ 25 % des trophées).
+  Les noms français des trophées PSNTL sont utilisés pour l'appariement.
+- Les solutions sont déjà en français : pas de traduction ML Kit pour cette source.
+  Cache local 7 jours par source (`guide_cache`).
+- Validation du 31/12/2026 : Astro Bot → `astro-bot-ps5` (63 entrées, 63/63 trophées
+  appariés) ; God of War (PS4) → `god-war-ps4` (37 entrées, 37/37 appariés).
+- Limites : HTML non contractuel, site français uniquement, pas d'API publique ; les jeux
+  sans traduction française PSNTL peuvent avoir peu d'entrées appariées.
+
 ## Stratégie de repli
 
 - Délais courts + 1 retry sur 5xx/408/429, puis erreur typée avec message clair.
 - Dernière liste importée toujours consultable hors ligne (base locale).
-- Guides consultés conservés hors ligne 7 jours en base locale.
-- Si PowerPyx échoue : le panneau de détail propose de réessayer et un lien de recherche YouTube, jamais bloquant.
+- Guides consultés conservés hors ligne 7 jours en base locale, séparément par source.
+- Si la source choisie échoue ou ne couvre pas le jeu : le panneau propose de réessayer et
+  un lien de recherche YouTube, jamais bloquant. L'utilisateur peut changer de source dans
+  les paramètres.
 - Sources isolées derrière des interfaces : un proxy optionnel pourra être ajouté plus tard
   sans modifier le reste de l'application.
 
@@ -135,3 +157,7 @@ relancé sans ce proxy ; penser à vider ce réglage si Gradle reste bloqué sur
 | `psntl_game_astro_bot_fr.json` | Traduction française réelle des 63 trophées |
 | `powerpyx_search_astro_bot.json` | 3 premiers résultats réels de la recherche (champs id, slug, link, title) |
 | `powerpyx_guide_astro_bot.json` | Article réel du guide Astro Bot (`slug=astro-bot-trophy-guide-roadmap`) |
+| `powerpyx_guide_bloodborne.html` | Guide PowerPyx ancien format (Bloodborne) |
+| `psthc_search_astro_bot.html` | Résultats réels de la recherche PSTHC pour « astro bot » |
+| `psthc_guide_astro_bot.html` | Page réelle du guide PSTHC d'Astro Bot (jeu de base, 44 trophées) |
+| `psthc_guide_astro_bot_dlc1.html` | Page réelle du premier DLC du guide PSTHC d'Astro Bot |

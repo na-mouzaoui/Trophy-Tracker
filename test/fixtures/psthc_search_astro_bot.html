@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script data-cfasync="false">
+// Vignette du bucket R2 img1 absente (pas encore générée, ou purgée) : img1-vignette.php la génère puis redirige vers elle.
+// data-cfasync="false" : Rocket Loader différerait le script après le chargement, l'observateur ne verrait plus les éléments de la page.
+(function () {
+	var motif = /^https:\/\/img1\.psthc\.fr\/((?:thumbs\/(?:[0-9]+|default)|_c\/[0-9]+|__TropheeBase)\/[^?#\/]+)/;
+
+	function vignette(url) {
+		var m = motif.exec(url || '');
+		return m ? '/embed/thumb?key=' + encodeURIComponent(m[1]) : null;
+	}
+
+	// Balises <img> : écouteur posé avant le corps de la page, il voit les erreurs de toutes les images, y compris celles ajoutées ensuite.
+	document.addEventListener('error', function (e) {
+		var img = e.target, remplacement;
+		if (!img || img.tagName !== 'IMG' || img.getAttribute('data-img1-vignette')) return;
+		remplacement = vignette(img.currentSrc || img.src);
+		if (!remplacement) return;
+		img.setAttribute('data-img1-vignette', '1'); // une seule tentative par image
+		img.removeAttribute('srcset');
+		img.src = remplacement;
+	}, true);
+
+	// Images de fond (style="background-image: url(…)") : une erreur CSS ne déclenche aucun événement, l'image est sondée par un new Image().
+	// image-set() (écrans 2x) : seule la version que l'écran affiche est sondée ; à défaut, retour à la version simple.
+	function verifierFond(el) {
+		var motifUrl = /url\(\s*['"]?([^'")]+)/g, fond = el.style.backgroundImage || '', urls = [], m, url, remplacement, sonde;
+		while ((m = motifUrl.exec(fond))) urls.push(m[1]);
+		url = urls[(window.devicePixelRatio || 1) > 1 ? urls.length - 1 : 0];
+		if (!url || el.getAttribute('data-img1-vignette') === url || !(remplacement = vignette(url) || (url !== urls[0] && vignette(urls[0]) && urls[0]))) return;
+		el.setAttribute('data-img1-vignette', url); // une seule tentative par image
+		sonde = new Image();
+		sonde.onerror = function () {
+			el.style.backgroundImage = "url('" + remplacement + "')";
+		};
+		sonde.src = url;
+	}
+
+	// Éléments du corps de la page au fil de leur insertion, ajoutés ensuite, ou dont le fond est posé plus tard (lazy loading data-bg)
+	new MutationObserver(function (mutations) {
+		mutations.forEach(function (mutation) {
+			if (mutation.type === 'attributes') {
+				verifierFond(mutation.target);
+				return;
+			}
+			mutation.addedNodes.forEach(function (noeud) {
+				if (noeud.nodeType !== 1) return;
+				verifierFond(noeud);
+				noeud.querySelectorAll('[style*="img1.psthc.fr"]').forEach(verifierFond);
+			});
+		});
+	}).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+})();
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche avancée · PSTHC.fr Trophées, Guides, Entraides</title>
+<meta name="description" content="PSTHC.fr, la communauté française des chasseurs de trophées PlayStation : guides des trophées, listes des trophées, entraide, tests et actualités PS5, PS4, PS3 et PS Vita.">
+<link rel="alternate" type="application/rss+xml" title="Flux RSS de PSTHC.fr" href="https://www.psthc.fr/flux.xml">
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=3">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-11522917-3" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script type="84c2d374d5de11b01f4aaaf3-text/javascript">
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'UA-11522917-3');
+  if (document.cookie.indexOf('psthc_connecte=') !== -1) document.documentElement.classList.add('connecte'); else try { localStorage.removeItem('psthc_moi'); } catch (e) {}
+</script>
+<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/jRating/jRating.jquery.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/main.css?assets_version=153&amp;v=40">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/jquery.datetimepicker.min.css">
+<link rel="stylesheet" href="/sf/assets/styles/compat_html5-4srzEgR.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/bbcode.css?v=21&amp;assets_version=153">
+<link rel="stylesheet" href="/sf/assets/styles/recherche-mkaiq5y.css">
+<meta property="fb:admins" content="115689368484009">
+<meta property="og:title" content="Recherche avancée">
+<meta property="og:site_name" content="PSTHC.fr">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://www.psthc.fr/search?q=astro%20bot">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://www.psthc.fr/og/site/recherche.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PSTHC.fr, PlayStation Trophy Hunter Community">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Recherche avancée">
+<meta name="twitter:image" content="https://www.psthc.fr/og/site/recherche.jpg">
+<meta name="twitter:image:alt" content="PSTHC.fr, PlayStation Trophy Hunter Community">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/verre-fonds.css?v=4&amp;assets_version=153">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/verre.css?v=166&amp;assets_version=153">
+
+<script type="importmap">
+{
+    "imports": {
+        "app": "/sf/assets/app-VUrxjcZ.js",
+        "/sf/assets/stimulus_bootstrap.js": "/sf/assets/stimulus_bootstrap-xCO4u8H.js",
+        "@symfony/stimulus-bundle": "/sf/assets/@symfony/stimulus-bundle/loader-IOzBDLu.js",
+        "@hotwired/stimulus": "/sf/assets/vendor/@hotwired/stimulus/stimulus.index-ryewcoo.js",
+        "/sf/assets/@symfony/stimulus-bundle/controllers.js": "/sf/assets/@symfony/stimulus-bundle/controllers--M0ZtWC.js",
+        "/sf/assets/controllers/acces_rapide_controller.js": "/sf/assets/controllers/acces_rapide_controller-cn9wz4j.js",
+        "/sf/assets/controllers/actualite_controller.js": "/sf/assets/controllers/actualite_controller-AvDl8xc.js",
+        "/sf/assets/controllers/calendrier_controller.js": "/sf/assets/controllers/calendrier_controller-O5i84DD.js",
+        "/sf/assets/controllers/carte_aleatoire_controller.js": "/sf/assets/controllers/carte_aleatoire_controller-MLQpWHh.js",
+        "/sf/assets/controllers/carte_controller.js": "/sf/assets/controllers/carte_controller-f0zHnJb.js",
+        "/sf/assets/controllers/checklist_controller.js": "/sf/assets/controllers/checklist_controller-k9neEaR.js",
+        "/sf/assets/controllers/compteur_vues_controller.js": "/sf/assets/controllers/compteur_vues_controller-WbD3UfS.js",
+        "/sf/assets/controllers/defilement_controller.js": "/sf/assets/controllers/defilement_controller-Kd9uA0i.js",
+        "/sf/assets/controllers/defilement_vertical_controller.js": "/sf/assets/controllers/defilement_vertical_controller-yDmnypM.js",
+        "/sf/assets/controllers/enregistrement_psn_controller.js": "/sf/assets/controllers/enregistrement_psn_controller-a72AbGO.js",
+        "/sf/assets/controllers/fragment_controller.js": "/sf/assets/controllers/fragment_controller-xo1cMSl.js",
+        "/sf/assets/controllers/liste_jeux_controller.js": "/sf/assets/controllers/liste_jeux_controller-TeMVFyR.js",
+        "/sf/assets/controllers/liste_news_controller.js": "/sf/assets/controllers/liste_news_controller-VpeZ6BG.js",
+        "/sf/assets/controllers/liste_sessions_controller.js": "/sf/assets/controllers/liste_sessions_controller-Thbtw3W.js",
+        "/sf/assets/controllers/moi_controller.js": "/sf/assets/controllers/moi_controller-gH7WaFY.js",
+        "/sf/assets/controllers/navbar_controller.js": "/sf/assets/controllers/navbar_controller-SHdLwRg.js",
+        "/sf/assets/controllers/profil_jeux_controller.js": "/sf/assets/controllers/profil_jeux_controller-gxltUtF.js",
+        "/sf/assets/controllers/publications_controller.js": "/sf/assets/controllers/publications_controller-ryBZ193.js",
+        "/sf/assets/controllers/recherche_controller.js": "/sf/assets/controllers/recherche_controller-D-9uGOX.js",
+        "/sf/assets/controllers/selecteur_images_controller.js": "/sf/assets/controllers/selecteur_images_controller-12uqysk.js",
+        "/sf/assets/controllers/session_jeu_controller.js": "/sf/assets/controllers/session_jeu_controller-AdDhMCt.js",
+        "/sf/assets/controllers/stats_profil_controller.js": "/sf/assets/controllers/stats_profil_controller-loT6384.js",
+        "/sf/assets/controllers/twitch_controller.js": "/sf/assets/controllers/twitch_controller-RwtJA6k.js",
+        "/sf/assets/controllers/upimage_controller.js": "/sf/assets/controllers/upimage_controller-hfTvHtt.js",
+        "/sf/assets/controllers/visionneuse_controller.js": "/sf/assets/controllers/visionneuse_controller-Gufk7v0.js",
+        "/sf/assets/controllers/ligne_cliquable_controller.js": "/sf/assets/controllers/ligne_cliquable_controller-wQUuk0R.js",
+        "/sf/assets/controllers/awards_resultats_controller.js": "/sf/assets/controllers/awards_resultats_controller-my3jrfV.js",
+        "/sf/assets/controllers/awards_vote_controller.js": "/sf/assets/controllers/awards_vote_controller-bNwT4rh.js",
+        "/sf/assets/controllers/fiche_jeu_controller.js": "/sf/assets/controllers/fiche_jeu_controller-ABTA209.js",
+        "/sf/assets/controllers/profil_controller.js": "/sf/assets/controllers/profil_controller-LxfFFhu.js",
+        "/sf/assets/controllers/arriere_plan_controller.js": "/sf/assets/controllers/arriere_plan_controller-Roa6sVZ.js",
+        "/sf/assets/controllers/classement_controller.js": "/sf/assets/controllers/classement_controller-grdVgcs.js",
+        "/sf/assets/ecriture.js": "/sf/assets/ecriture-_yftbbf.js",
+        "/sf/assets/lib/filtres_url.js": "/sf/assets/lib/filtres_url-YDHUc16.js",
+        "/sf/assets/lib/ligne_gabarit.js": "/sf/assets/lib/ligne_gabarit-AxQR6i4.js",
+        "/sf/assets/lib/ilot_api.js": "/sf/assets/lib/ilot_api-1l99bvs.js",
+        "/sf/assets/lib/filtres_publications.js": "/sf/assets/lib/filtres_publications-8kAA3Xr.js",
+        "/sf/assets/lib/envoi_image.js": "/sf/assets/lib/envoi_image-r6gsNjM.js",
+        "/sf/assets/upimage.js": "/sf/assets/upimage-KrhSlcw.js",
+        "/sf/assets/controllers/csrf_protection_controller.js": "/sf/assets/controllers/csrf_protection_controller-6ynUAeX.js"
+    }
+}
+</script><script type="84c2d374d5de11b01f4aaaf3-text/javascript">
+if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap')) (function () {
+    const script = document.createElement('script');
+    script.src = 'https://ga.jspm.io/npm:es-module-shims@1.10.0/dist/es-module-shims.js';
+    if (document.currentScript?.nonce) script.nonce = document.currentScript.nonce;
+    script.setAttribute('crossorigin', 'anonymous');
+    script.setAttribute('integrity', 'sha384-ie1x72Xck445i0j4SlNJ5W5iGeL3Dpa0zD48MZopgWsjNB/lt60SuG1iduZGNnJn');
+    document.head.appendChild(script);
+})();
+</script>
+<link rel="modulepreload" href="/sf/assets/app-VUrxjcZ.js">
+<link rel="modulepreload" href="/sf/assets/stimulus_bootstrap-xCO4u8H.js">
+<link rel="modulepreload" href="/sf/assets/@symfony/stimulus-bundle/loader-IOzBDLu.js">
+<link rel="modulepreload" href="/sf/assets/vendor/@hotwired/stimulus/stimulus.index-ryewcoo.js">
+<link rel="modulepreload" href="/sf/assets/@symfony/stimulus-bundle/controllers--M0ZtWC.js">
+<link rel="modulepreload" href="/sf/assets/controllers/acces_rapide_controller-cn9wz4j.js">
+<link rel="modulepreload" href="/sf/assets/controllers/actualite_controller-AvDl8xc.js">
+<link rel="modulepreload" href="/sf/assets/controllers/calendrier_controller-O5i84DD.js">
+<link rel="modulepreload" href="/sf/assets/controllers/carte_aleatoire_controller-MLQpWHh.js">
+<link rel="modulepreload" href="/sf/assets/controllers/carte_controller-f0zHnJb.js">
+<link rel="modulepreload" href="/sf/assets/controllers/checklist_controller-k9neEaR.js">
+<link rel="modulepreload" href="/sf/assets/controllers/compteur_vues_controller-WbD3UfS.js">
+<link rel="modulepreload" href="/sf/assets/controllers/defilement_controller-Kd9uA0i.js">
+<link rel="modulepreload" href="/sf/assets/controllers/defilement_vertical_controller-yDmnypM.js">
+<link rel="modulepreload" href="/sf/assets/controllers/enregistrement_psn_controller-a72AbGO.js">
+<link rel="modulepreload" href="/sf/assets/controllers/fragment_controller-xo1cMSl.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_jeux_controller-TeMVFyR.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_news_controller-VpeZ6BG.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_sessions_controller-Thbtw3W.js">
+<link rel="modulepreload" href="/sf/assets/controllers/moi_controller-gH7WaFY.js">
+<link rel="modulepreload" href="/sf/assets/controllers/navbar_controller-SHdLwRg.js">
+<link rel="modulepreload" href="/sf/assets/controllers/profil_jeux_controller-gxltUtF.js">
+<link rel="modulepreload" href="/sf/assets/controllers/publications_controller-ryBZ193.js">
+<link rel="modulepreload" href="/sf/assets/controllers/recherche_controller-D-9uGOX.js">
+<link rel="modulepreload" href="/sf/assets/controllers/selecteur_images_controller-12uqysk.js">
+<link rel="modulepreload" href="/sf/assets/controllers/session_jeu_controller-AdDhMCt.js">
+<link rel="modulepreload" href="/sf/assets/controllers/stats_profil_controller-loT6384.js">
+<link rel="modulepreload" href="/sf/assets/controllers/twitch_controller-RwtJA6k.js">
+<link rel="modulepreload" href="/sf/assets/controllers/upimage_controller-hfTvHtt.js">
+<link rel="modulepreload" href="/sf/assets/controllers/visionneuse_controller-Gufk7v0.js">
+<link rel="modulepreload" href="/sf/assets/controllers/ligne_cliquable_controller-wQUuk0R.js">
+<link rel="modulepreload" href="/sf/assets/controllers/awards_resultats_controller-my3jrfV.js">
+<link rel="modulepreload" href="/sf/assets/controllers/awards_vote_controller-bNwT4rh.js">
+<link rel="modulepreload" href="/sf/assets/controllers/fiche_jeu_controller-ABTA209.js">
+<link rel="modulepreload" href="/sf/assets/controllers/profil_controller-LxfFFhu.js">
+<link rel="modulepreload" href="/sf/assets/controllers/arriere_plan_controller-Roa6sVZ.js">
+<link rel="modulepreload" href="/sf/assets/controllers/classement_controller-grdVgcs.js">
+<link rel="modulepreload" href="/sf/assets/ecriture-_yftbbf.js">
+<link rel="modulepreload" href="/sf/assets/lib/filtres_url-YDHUc16.js">
+<link rel="modulepreload" href="/sf/assets/lib/ligne_gabarit-AxQR6i4.js">
+<link rel="modulepreload" href="/sf/assets/lib/ilot_api-1l99bvs.js">
+<link rel="modulepreload" href="/sf/assets/lib/filtres_publications-8kAA3Xr.js">
+<link rel="modulepreload" href="/sf/assets/lib/envoi_image-r6gsNjM.js">
+<link rel="modulepreload" href="/sf/assets/upimage-KrhSlcw.js">
+<script type="84c2d374d5de11b01f4aaaf3-module">import 'app';</script>
+</head>
+<body id="phpbb" class="nojs notouch section-thc-advance-search ltr"      data-controller="moi navbar" data-action="moi:charge@window->navbar#charge moi:echec@window->navbar#echec" data-moi-cookie-value="psthc_connecte" data-moi-url-value="/api/me" data-moi-contexte-value="liste-jeux:28915,38767,7909">
+<header id="header">
+    <a id="btnMainMenu" class="header-button header-tab">
+        <span class="header-button fas fa-bars"></span>
+        <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span>
+    </a>
+    <a class="logo header-tab" href="/"><img id="logo" src="/styles/styleTHCv4/theme/images/logo.svg" width="158" height="20" alt="PSTHC"></a><form id="header-search" class="search-bar header-tab" action="/search" data-action-jeux="/search" data-action-joueurs="/search/players" method="get" autocomplete="off">
+        <input type="text" class="search-box" placeholder="Rechercher un jeu ou un membre" id="header-search-input" name="q"><a title="Rechercher" class="search-button" href="/search" onmousedown="if (!window.__cfRLUnblockHandlers) return false; var q=document.getElementById('header-search-input').value.trim();this.href=this.closest('form').dataset.actionJeux+(q?'?q='+encodeURIComponent(q):'');" onclick="if (!window.__cfRLUnblockHandlers) return false; if(!event.ctrlKey&amp;&amp;!event.metaKey&amp;&amp;!event.shiftKey){event.preventDefault();$('#header-search').submit();}" data-cf-modified-84c2d374d5de11b01f4aaaf3-=""><span class="search-button fas fa-search"></span></a>
+        <input type="submit" value="rechercher" style="display: none;">
+        <div id="header-search-results"></div>
+        <div id="search-mask"></div>
+    </form>
+    <div class="header-right">
+        <a id="btnConnect" href="/ucp.php?mode=login&amp;redirect=search%3Fq%3Dastro%2520bot" title="Se connecter" class="header-button" data-navbar-target="anonyme"><span class="header-button fas fa-power-off"></span></a>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnMessages" title="Messagerie" class="header-button" href="/ucp.php?i=pm&amp;folder=inbox" data-navbar-target="lien compteurLien" data-lien="messagesPrives" data-compteur="messages">
+                <span class="header-button fas fa-envelope"></span>
+                <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="messages"></span>
+            </a>
+        </div>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnNotifications" title="Notifications" class="header-button header-tab" data-action="click->navbar#notifications" data-navbar-target="compteurLien" data-compteur="notifications">
+                <span class="header-button fas fa-bell"></span>
+                <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span>
+            </a>
+            <div id="menu-notifications">
+                <div data-navbar-target="listeNotifications"></div>
+                <div class="menu-item detailed" data-navbar-target="resumeNotifications"><i>Chargement…</i></div>
+                <hr class="grey-line">
+                <a href="/ucp.php?i=ucp_notifications" data-navbar-target="lien" data-lien="notifications">
+                    <div class="menu-item"><span class="grey menu-icon fas fa-ellipsis-h"></span>Tout voir</div>
+                </a>
+                <a href="/ucp.php?i=ucp_notifications&amp;mode=notification_options">
+                    <div class="menu-item"><span class="grey menu-icon fas fa-cog"></span>Préférences</div>
+                </a>
+            </div>
+        </div>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnTools" title="Outils PSTHC" class="header-button header-tab"><span class="header-button fas fa-toolbox"></span></a>
+            <div id="menu-tools"><div class="menu-divider-label">Contributions</div>
+<a href="/admin/images">
+    <div class="menu-item"><span class="grey menu-icon fas fa-cloud-upload-alt"></span>Héberger mes Images</div>
+</a>
+<a href="/admin/guides" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Rédiger un Guide</div>
+</a>
+<a href="/guides-thc-mode-emploi-centralisation/topic5099.html" title="Demander à rédiger un guide" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Demander à rédiger un Guide</div>
+</a>
+<a href="/admin/tests" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Rédiger un Test</div>
+</a>
+<a href="/tests-thc-aide/topic31112.html" title="Demander à rédiger un test" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Demander à rédiger un Test</div>
+</a>
+<a href="https://wordpress.psthc.fr/wp-admin/" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_NEWS">
+    <div class="menu-item"><span class="grey menu-icon fas fa-newspaper"></span>Écrire une News</div>
+</a>
+<a href="/admin/stream" hidden data-navbar-target="droit" data-roles="ROLE_STREAM ROLE_ADMIN">
+    <div class="menu-item"><span class="grey menu-icon fab fa-twitch"></span>Gestion du bandeau Twitch</div>
+</a>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_GESTION_BDD">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Gestion BDD</div>
+    <a href="/admin/games">
+        <div class="menu-item"><span class="grey menu-icon fas fa-database"></span>Gestion de la base de donnée des jeux</div>
+    </a>
+    <a href="/admin/games/options">
+        <div class="menu-item"><span class="grey menu-icon fas fa-sliders-h"></span>Options rapides des jeux</div>
+    </a>
+</div>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_ADMIN">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Admin</div>
+    <a href="/admin/games/checks">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tags"></span>Jeux sans genre et nouveaux DLC</div>
+    </a>
+    <a href="/admin/games/links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-exchange-alt"></span>Liaisons des jeux entre BDD et Site</div>
+    </a>
+    <a href="/admin/games/delete">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trash-alt"></span>Supprimer des jeux</div>
+    </a>
+    <a href="/admin/psn-links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-link"></span>Gestion des liaisons PSN</div>
+    </a>
+    <a href="/admin/cheaters">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-secret"></span>Classement des cheaters</div>
+    </a>
+    <hr class="grey-line">
+    <div class="menu-divider-label">API</div>
+    <a href="/admin/api-token">
+        <div class="menu-item"><span class="grey menu-icon fas fa-key"></span>Tokens de l'API Sony</div>
+    </a>
+    <a href="/admin/api-monitor">
+        <div class="menu-item"><span class="grey menu-icon fas fa-chart-line"></span>Suivi de l'API THC</div>
+    </a>
+    <a href="/admin/api-logs">
+        <div class="menu-item"><span class="grey menu-icon fas fa-file-alt"></span>Derniers logs de l'API Sony</div>
+    </a>
+</div>
+</div>
+        </div>
+        <div class="header-tab header-tab-member" hidden data-navbar-target="membre">
+            <a id="btnMember" title="Membre" class="header-profile"><img src="https://www.psthc.fr/sf/images/avatar_base.png" alt="" loading="lazy" data-navbar-target="avatar"><span data-navbar-target="pseudo"></span></a>
+            <div id="menu-member"><a href="/ucp.php" data-navbar-target="lien" data-lien="profil" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fab fa-playstation"></span>Mon profil</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="statistiques" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fas fa-chart-bar"></span>Mes statistiques</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="contributions">
+    <div class="menu-item"><span class="grey menu-icon fas fa-folder-plus"></span>Mes publications</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php" data-navbar-target="lien" data-lien="panneau">
+    <div class="menu-item"><span class="grey menu-icon fas fa-user"></span>Mon compte</div>
+</a>
+<a href="/account/trophy-card">
+    <div class="menu-item"><span class="grey menu-icon fas fa-address-card"></span>Ma carte des trophées</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php?mode=logout" data-navbar-target="lien" data-lien="deconnexion">
+    <div id="btnDisconnect" class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Me déconnecter</div>
+</a>
+</div>
+        </div>
+    </div>
+</header>
+
+<nav id="menu-main" aria-label="Menu principal">
+        <div data-controller="fragment" data-fragment-url-value="/fragments/stream-menu"></div>
+                <a href="/awards/2026/presentation">
+        <div class="menu-item menu-awards"><span class="menu-icon far fa-thumbs-up"></span>THC Awards 2026</div>
+    </a>
+    
+    <div class="menus-mobile" data-navbar-target="anonyme">
+        <a href="/ucp.php?mode=login&amp;redirect=search%3Fq%3Dastro%2520bot">
+            <div class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Connexion</div>
+        </a>
+    </div>
+    <div class="menus-mobile" hidden data-navbar-target="membre">
+        <a class="has-submenu">
+            <div class="menu-item"><img src="https://www.psthc.fr/sf/images/avatar_base.png" alt="" style="margin: 0 7px;" loading="lazy" data-navbar-target="avatar"><span data-navbar-target="pseudo"></span></div>
+        </a>
+        <div class="submenus"><a href="/ucp.php" data-navbar-target="lien" data-lien="profil" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fab fa-playstation"></span>Mon profil</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="statistiques" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fas fa-chart-bar"></span>Mes statistiques</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="contributions">
+    <div class="menu-item"><span class="grey menu-icon fas fa-folder-plus"></span>Mes publications</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php" data-navbar-target="lien" data-lien="panneau">
+    <div class="menu-item"><span class="grey menu-icon fas fa-user"></span>Mon compte</div>
+</a>
+<a href="/account/trophy-card">
+    <div class="menu-item"><span class="grey menu-icon fas fa-address-card"></span>Ma carte des trophées</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php?mode=logout" data-navbar-target="lien" data-lien="deconnexion">
+    <div class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Me déconnecter</div>
+</a>
+</div>
+    </div>
+    <hr class="grey-line menus-mobile showUnConnected showConnected">
+    <a href="/">
+        <div class="menu-item"><span class="grey menu-icon fas fa-home"></span>Accueil</div>
+    </a>
+    <a href="/news">
+        <div class="menu-item"><span class="grey menu-icon fas fa-globe"></span>Actualités</div>
+    </a>
+    <a href="/news/tech">
+        <div class="menu-item"><span class="grey menu-icon fas fa-laptop"></span>Actualités tech</div>
+    </a>
+    <a href="/games?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trophy"></span>Listes de trophées</div>
+    </a>
+    <a href="/guides?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Guides</div>
+    </a>
+    <a href="/tests?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tachometer-alt"></span>Tests</div>
+    </a>
+    <hr class="grey-line">
+    <a href="/sessions">
+        <div class="menu-item"><span class="grey menu-icon fas fa-gamepad"></span>Sessions de jeu</div>
+    </a>
+    <a href="/ranking">
+        <div class="menu-item"><span class="grey menu-icon fas fa-medal"></span>Classement</div>
+    </a>
+    <a href="/forum.html">
+        <div class="menu-item"><span class="grey menu-icon fas fa-comments"></span>Forum</div>
+    </a>
+    <a href="/partners">
+        <div class="menu-item"><span class="grey menu-icon fas fa-handshake"></span>Partenaires</div>
+    </a>
+    <hr class="grey-line">
+    <a href="/team">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-friends"></span>Équipe</div>
+    </a>
+    <a href="/cdn-cgi/l/email-protection#9bf8f4f5effaf8efdbebe8eff3f8b5fde9">
+        <div class="menu-item"><span class="grey menu-icon fas fa-envelope"></span>Contact</div>
+    </a>
+
+    <div hidden data-navbar-target="membre">
+        <hr class="grey-line menus-mobile">
+        <div class="menus-mobile">
+            <a href="/ucp.php?i=pm&amp;folder=inbox" data-navbar-target="lien" data-lien="messagesPrives">
+                <div class="menu-item"><span class="grey menu-icon fas fa-envelope"></span>Messagerie <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="messages"></span></div>
+            </a>
+        </div>
+        <div class="menus-mobile">
+            <a href="/ucp.php?i=ucp_notifications" data-navbar-target="lien" data-lien="notifications">
+                <div class="menu-item"><span class="grey menu-icon fas fa-bell"></span>Notifications <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span></div>
+            </a>
+        </div>
+        <div class="menus-mobile">
+            <a class="has-submenu">
+                <div class="menu-item"><span class="grey menu-icon fas fa-toolbox"></span>Outils PSTHC</div>
+            </a>
+            <div class="submenus"><div class="menu-divider-label">Contributions</div>
+<a href="/admin/images">
+    <div class="menu-item"><span class="grey menu-icon fas fa-cloud-upload-alt"></span>Héberger mes Images</div>
+</a>
+<a href="/admin/guides" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Rédiger un Guide</div>
+</a>
+<a href="/guides-thc-mode-emploi-centralisation/topic5099.html" title="Demander à rédiger un guide" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Demander à rédiger un Guide</div>
+</a>
+<a href="/admin/tests" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Rédiger un Test</div>
+</a>
+<a href="/tests-thc-aide/topic31112.html" title="Demander à rédiger un test" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Demander à rédiger un Test</div>
+</a>
+<a href="https://wordpress.psthc.fr/wp-admin/" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_NEWS">
+    <div class="menu-item"><span class="grey menu-icon fas fa-newspaper"></span>Écrire une News</div>
+</a>
+<a href="/admin/stream" hidden data-navbar-target="droit" data-roles="ROLE_STREAM ROLE_ADMIN">
+    <div class="menu-item"><span class="grey menu-icon fab fa-twitch"></span>Gestion du bandeau Twitch</div>
+</a>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_GESTION_BDD">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Gestion BDD</div>
+    <a href="/admin/games">
+        <div class="menu-item"><span class="grey menu-icon fas fa-database"></span>Gestion de la base de donnée des jeux</div>
+    </a>
+    <a href="/admin/games/options">
+        <div class="menu-item"><span class="grey menu-icon fas fa-sliders-h"></span>Options rapides des jeux</div>
+    </a>
+</div>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_ADMIN">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Admin</div>
+    <a href="/admin/games/checks">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tags"></span>Jeux sans genre et nouveaux DLC</div>
+    </a>
+    <a href="/admin/games/links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-exchange-alt"></span>Liaisons des jeux entre BDD et Site</div>
+    </a>
+    <a href="/admin/games/delete">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trash-alt"></span>Supprimer des jeux</div>
+    </a>
+    <a href="/admin/psn-links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-link"></span>Gestion des liaisons PSN</div>
+    </a>
+    <a href="/admin/cheaters">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-secret"></span>Classement des cheaters</div>
+    </a>
+    <hr class="grey-line">
+    <div class="menu-divider-label">API</div>
+    <a href="/admin/api-token">
+        <div class="menu-item"><span class="grey menu-icon fas fa-key"></span>Tokens de l'API Sony</div>
+    </a>
+    <a href="/admin/api-monitor">
+        <div class="menu-item"><span class="grey menu-icon fas fa-chart-line"></span>Suivi de l'API THC</div>
+    </a>
+    <a href="/admin/api-logs">
+        <div class="menu-item"><span class="grey menu-icon fas fa-file-alt"></span>Derniers logs de l'API Sony</div>
+    </a>
+</div>
+</div>
+        </div>
+    </div>
+    <hr class="grey-line">
+    <div class="menu-social" style="display: block; text-align: center">
+        <a title="Facebook" href="https://www.facebook.com/psthc" target="blank"><span class="grey menu-social-icon fab fa-facebook"></span></a>
+        <a title="X" href="https://x.com/psthc" target="blank"><span class="grey menu-social-icon fab"><svg viewBox="0 0 512 512" width="1em" height="1em" fill="currentColor" style="vertical-align: -0.125em" aria-hidden="true"><path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"/></svg></span></a>
+        <a title="Youtube" href="https://www.youtube.com/user/psthc" target="blank"><span class="grey menu-social-icon fab fa-youtube"></span></a>
+        <a title="Twitch" href="https://www.twitch.tv/psthctv" target="blank"><span class="grey menu-social-icon fab fa-twitch"></span></a>
+        <a title="Discord" href="https://discord.gg/UJC7MzF" target="blank"><span class="grey menu-social-icon fab fa-discord"></span></a>
+    </div>
+    <footer class="menu-copy">
+        PSTHC &copy; 2026. Tous droits réservés.<br><br>
+        Développé par <a href="https://www.phpbb.com/">phpBB</a>&reg; Forum Software &copy; phpBB Limited
+        <br>Traduit par <a href="https://www.phpbb-fr.com">phpBB-fr.com</a><br>
+        <a class="footer-link" href="/ucp.php?mode=privacy" title="Confidentialité"><span class="footer-link-text">Confidentialité</span></a> |
+        <a class="footer-link" href="/ucp.php?mode=terms" title="CGU"><span class="footer-link-text">CGU</span></a>
+    </footer>
+</nav>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="84c2d374d5de11b01f4aaaf3-text/javascript">
+window.psthcMembre = (function (document) {
+  var CLE = 'psthc_moi', DUREE_CACHE = 4 * 60 * 1000, racine = document.documentElement, hydrate = false;
+  var cibles = function (nom) { return document.querySelectorAll('[data-navbar-target~="' + nom + '"]'); };
+  var sur = function (url) { return typeof url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(url); };
+  var stockage = function () { try { return window.localStorage; } catch (e) { return null; } };
+
+  function temoin() {
+    var m = /(?:^|; )psthc_connecte=([^;]*)/.exec(document.cookie);
+    return m ? m[1] : null;
+  }
+
+  function lire() {
+    var s = stockage(), e = null;
+    try { e = s ? JSON.parse(s.getItem(CLE) || 'null') : null; } catch (x) { e = null; }
+    if (!e || !e.connecte || !e.membre || typeof e.membre.pseudo !== 'string' || e.temoin !== temoin() || temoin() === null) { return null; }
+    return e;
+  }
+
+  function possede(roles, liste) {
+    return (liste || '').split(' ').some(function (r) { return r !== '' && roles.indexOf(r) !== -1; });
+  }
+
+  function appliquer(moi) {
+    var compteurs = {
+      messages: (moi.compteurs && moi.compteurs.messagesPrivesNonLus) || 0,
+      notifications: (moi.compteurs && moi.compteurs.notificationsNonLues) || 0
+    };
+    var roles = moi.roles || [], liens = moi.liens || {};
+
+    racine.classList.add('connecte');
+    cibles('anonyme').forEach(function (e) { e.hidden = true; });
+    cibles('membre').forEach(function (e) { e.hidden = false; });
+    cibles('pseudo').forEach(function (e) { e.textContent = moi.membre.pseudo; });
+    cibles('avatar').forEach(function (e) {
+      e.alt = moi.membre.pseudo;
+      if (sur(moi.membre.avatar)) { e.src = moi.membre.avatar; }
+    });
+    cibles('lien').forEach(function (e) {
+      var url = liens[e.getAttribute('data-lien')];
+      if (sur(url)) { e.href = url; } else if (e.hasAttribute('data-optionnel')) { e.hidden = true; }
+    });
+    cibles('compteur').forEach(function (e) {
+      var n = compteurs[e.getAttribute('data-compteur')] || 0;
+      e.textContent = String(n);
+      e.hidden = n <= 0;
+    });
+    cibles('compteurLien').forEach(function (e) {
+      e.style.color = (compteurs[e.getAttribute('data-compteur')] || 0) > 0 ? '#fd003c' : '';
+    });
+    cibles('droit').forEach(function (e) {
+      e.hidden = e.hasAttribute('data-roles') ? !possede(roles, e.getAttribute('data-roles')) : possede(roles, e.getAttribute('data-sauf'));
+    });
+    hydrate = true;
+  }
+
+  function reinitialiser() {
+    racine.classList.remove('connecte');
+    cibles('anonyme').forEach(function (e) { e.hidden = false; });
+    cibles('membre').forEach(function (e) { e.hidden = true; });
+    hydrate = false;
+  }
+
+  function memoriser(moi) {
+    var s = stockage(), liens = {}, cle;
+    if (temoin() === null) { return; }
+    if (!s) { return; }
+    for (cle in moi.liens || {}) { if (cle !== 'deconnexion') { liens[cle] = moi.liens[cle]; } }
+    try {
+      s.setItem(CLE, JSON.stringify({ connecte: true, t: Date.now(), temoin: temoin(), membre: moi.membre, compteurs: moi.compteurs, roles: moi.roles, liens: liens }));
+    } catch (e) { /* stockage plein ou refusé : pas de cache */ }
+  }
+
+  function oublier() {
+    var s = stockage();
+    if (s) { s.removeItem(CLE); }
+  }
+
+  /* Compteur mis à jour hors /api/me (ouverture du menu des notifications) : pastilles et cache */
+  function compteur(nom, nombre) {
+    var e = lire(), cle = nom === 'messages' ? 'messagesPrivesNonLus' : 'notificationsNonLues';
+    cibles('compteur').forEach(function (p) {
+      if (p.getAttribute('data-compteur') === nom) { p.textContent = String(nombre); p.hidden = nombre <= 0; }
+    });
+    cibles('compteurLien').forEach(function (a) {
+      if (a.getAttribute('data-compteur') === nom) { a.style.color = nombre > 0 ? '#fd003c' : ''; }
+    });
+    if (e) {
+      e.compteurs = e.compteurs || {};
+      e.compteurs[cle] = nombre;
+      try { stockage().setItem(CLE, JSON.stringify(e)); } catch (x) { /* pas de cache */ }
+    }
+  }
+
+  /* Réponse gardée de moins de `duree` ms, ou null */
+  function frais(duree) {
+    var e = lire();
+    return e && typeof e.t === 'number' && Date.now() - e.t < duree ? e : null;
+  }
+
+  if (racine.classList.contains('connecte')) {
+    var depart = lire();
+    if (depart) { appliquer(depart); } else { oublier(); }
+  }
+
+  // Clic sur « Me déconnecter » : le cache du membre est vidé avant que le forum ne détruise la session
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('[data-lien="deconnexion"]')) { oublier(); }
+  });
+
+  return {
+    appliquer: appliquer, reinitialiser: reinitialiser, memoriser: memoriser, oublier: oublier, compteur: compteur,
+    frais: frais, temoin: temoin, DUREE_CACHE: DUREE_CACHE, hydrate: function () { return hydrate; }
+  };
+})(document);
+</script>
+
+<main class="content">
+<div id="advance-search" data-controller="recherche" data-action="moi:charge@window->recherche#charge" data-recherche-mode-value="jeux" data-recherche-schema-value="{&quot;parametres&quot;:[{&quot;nom&quot;:&quot;q&quot;,&quot;type&quot;:&quot;texte&quot;,&quot;valeurs&quot;:[],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:100},{&quot;nom&quot;:&quot;platform&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;ps3&quot;,&quot;ps4&quot;,&quot;ps5&quot;,&quot;vita&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:4},{&quot;nom&quot;:&quot;opt&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;impossible&quot;,&quot;plus&quot;,&quot;vr&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:3},{&quot;nom&quot;:&quot;region&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;fr&quot;,&quot;intl&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;letter&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;,&quot;d&quot;,&quot;e&quot;,&quot;f&quot;,&quot;g&quot;,&quot;h&quot;,&quot;i&quot;,&quot;j&quot;,&quot;k&quot;,&quot;l&quot;,&quot;m&quot;,&quot;n&quot;,&quot;o&quot;,&quot;p&quot;,&quot;q&quot;,&quot;r&quot;,&quot;s&quot;,&quot;t&quot;,&quot;u&quot;,&quot;v&quot;,&quot;w&quot;,&quot;x&quot;,&quot;y&quot;,&quot;z&quot;,&quot;0-9&quot;,&quot;other&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;genre&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;action&quot;,&quot;adventure&quot;,&quot;arcade&quot;,&quot;battle-royale&quot;,&quot;beat-em-up&quot;,&quot;board-game&quot;,&quot;breakout&quot;,&quot;card-game&quot;,&quot;coaching&quot;,&quot;compilation&quot;,&quot;creation&quot;,&quot;easy-platinum&quot;,&quot;educational&quot;,&quot;fighting&quot;,&quot;fps&quot;,&quot;indie&quot;,&quot;interactive-fiction&quot;,&quot;logic&quot;,&quot;management&quot;,&quot;mmo&quot;,&quot;party&quot;,&quot;pinball&quot;,&quot;platformer&quot;,&quot;point-and-click&quot;,&quot;puzzle&quot;,&quot;racing&quot;,&quot;rail-shooter&quot;,&quot;rhythm&quot;,&quot;rpg&quot;,&quot;shmup&quot;,&quot;simulation&quot;,&quot;skill&quot;,&quot;sports&quot;,&quot;stealth&quot;,&quot;strategy&quot;,&quot;survival-horror&quot;,&quot;tactics&quot;,&quot;tps&quot;,&quot;visual-novel&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:3},{&quot;nom&quot;:&quot;plat&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;guide&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;test&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;sort&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;relevance&quot;,&quot;name&quot;,&quot;new&quot;,&quot;popular&quot;,&quot;guide-diff&quot;,&quot;guide-date&quot;,&quot;test-rating&quot;,&quot;test-date&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:&quot;relevance&quot;,&quot;max&quot;:0},{&quot;nom&quot;:&quot;dir&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;asc&quot;,&quot;desc&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;page&quot;,&quot;type&quot;:&quot;entier&quot;,&quot;valeurs&quot;:[],&quot;multiple&quot;:false,&quot;defaut&quot;:&quot;1&quot;,&quot;max&quot;:1000}],&quot;sensNaturel&quot;:{&quot;relevance&quot;:&quot;asc&quot;,&quot;name&quot;:&quot;asc&quot;,&quot;new&quot;:&quot;desc&quot;,&quot;popular&quot;:&quot;desc&quot;,&quot;guide-diff&quot;:&quot;desc&quot;,&quot;guide-date&quot;:&quot;desc&quot;,&quot;test-rating&quot;:&quot;desc&quot;,&quot;test-date&quot;:&quot;desc&quot;},&quot;sensParDefaut&quot;:&quot;asc&quot;}" data-recherche-api-value="/api/games" data-recherche-schema-api-value="{&quot;parametres&quot;:[{&quot;nom&quot;:&quot;q&quot;,&quot;type&quot;:&quot;texte&quot;,&quot;valeurs&quot;:[],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:100},{&quot;nom&quot;:&quot;platform&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;ps3&quot;,&quot;ps4&quot;,&quot;ps5&quot;,&quot;vita&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:4},{&quot;nom&quot;:&quot;opt&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;impossible&quot;,&quot;plus&quot;,&quot;vr&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:3},{&quot;nom&quot;:&quot;region&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;fr&quot;,&quot;intl&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;letter&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;,&quot;d&quot;,&quot;e&quot;,&quot;f&quot;,&quot;g&quot;,&quot;h&quot;,&quot;i&quot;,&quot;j&quot;,&quot;k&quot;,&quot;l&quot;,&quot;m&quot;,&quot;n&quot;,&quot;o&quot;,&quot;p&quot;,&quot;q&quot;,&quot;r&quot;,&quot;s&quot;,&quot;t&quot;,&quot;u&quot;,&quot;v&quot;,&quot;w&quot;,&quot;x&quot;,&quot;y&quot;,&quot;z&quot;,&quot;0-9&quot;,&quot;other&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;genre&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;action&quot;,&quot;adventure&quot;,&quot;arcade&quot;,&quot;battle-royale&quot;,&quot;beat-em-up&quot;,&quot;board-game&quot;,&quot;breakout&quot;,&quot;card-game&quot;,&quot;coaching&quot;,&quot;compilation&quot;,&quot;creation&quot;,&quot;easy-platinum&quot;,&quot;educational&quot;,&quot;fighting&quot;,&quot;fps&quot;,&quot;indie&quot;,&quot;interactive-fiction&quot;,&quot;logic&quot;,&quot;management&quot;,&quot;mmo&quot;,&quot;party&quot;,&quot;pinball&quot;,&quot;platformer&quot;,&quot;point-and-click&quot;,&quot;puzzle&quot;,&quot;racing&quot;,&quot;rail-shooter&quot;,&quot;rhythm&quot;,&quot;rpg&quot;,&quot;shmup&quot;,&quot;simulation&quot;,&quot;skill&quot;,&quot;sports&quot;,&quot;stealth&quot;,&quot;strategy&quot;,&quot;survival-horror&quot;,&quot;tactics&quot;,&quot;tps&quot;,&quot;visual-novel&quot;],&quot;multiple&quot;:true,&quot;defaut&quot;:null,&quot;max&quot;:3},{&quot;nom&quot;:&quot;plat&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;guide&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;test&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;sort&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;name&quot;,&quot;new&quot;,&quot;popular&quot;,&quot;relevance&quot;,&quot;guide-diff&quot;,&quot;guide-date&quot;,&quot;test-rating&quot;,&quot;test-date&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:&quot;name&quot;,&quot;max&quot;:0},{&quot;nom&quot;:&quot;dir&quot;,&quot;type&quot;:&quot;choix&quot;,&quot;valeurs&quot;:[&quot;asc&quot;,&quot;desc&quot;],&quot;multiple&quot;:false,&quot;defaut&quot;:null,&quot;max&quot;:0},{&quot;nom&quot;:&quot;page&quot;,&quot;type&quot;:&quot;entier&quot;,&quot;valeurs&quot;:[],&quot;multiple&quot;:false,&quot;defaut&quot;:&quot;1&quot;,&quot;max&quot;:1000}],&quot;sensNaturel&quot;:{&quot;name&quot;:&quot;asc&quot;,&quot;new&quot;:&quot;desc&quot;,&quot;popular&quot;:&quot;desc&quot;,&quot;relevance&quot;:&quot;asc&quot;,&quot;guide-diff&quot;:&quot;desc&quot;,&quot;guide-date&quot;:&quot;desc&quot;,&quot;test-rating&quot;:&quot;desc&quot;,&quot;test-date&quot;:&quot;desc&quot;},&quot;sensParDefaut&quot;:&quot;asc&quot;}" data-recherche-adresse-moi-value="/api/me">
+    <form class="list-content filter-container" action="/search" method="get" data-action="submit->recherche#saisie">
+        <h2>Votre recherche</h2>
+        <div class="search-bar session-tab">
+            <input type="text" name="q" class="search-box" placeholder="Rechercher un jeu ou un membre..." id="search-advance" value="astro bot" maxlength="100" autocomplete="off" data-recherche-target="champ" data-action="input->recherche#saisie"><a title="Rechercher" class="search-button" href="#" data-action="recherche#saisie"><span class="search-button fas fa-search"></span></a>
+        </div>
+    </form>
+
+<div id="tab-bar">
+        <a class="tab-bar-item active" href="/search?q=astro%20bot" data-recherche-target="onglet" data-chemin="/search">Jeux</a>
+        <a class="tab-bar-item" href="/search/players?q=astro%20bot" data-recherche-target="onglet" data-chemin="/search/players">Membres</a>
+        <div class="clearer"></div>
+    </div>
+
+
+    <div id="tab-game">
+        <div class="list-content filter-container advance-filters retractible-content closed" data-recherche-target="filtres">
+            <h2>Affiner votre recherche</h2>
+            <div class="retractible-btn">
+                <span class="open">+</span>
+                <span class="closed">-</span>
+            </div>
+
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Plateformes
+    </button>
+    <div class="dropdown-menu" data-groupe="console" data-action="click->recherche#filtre">
+        <a class="dropdown-item check-item check-all check" data-valeur="">Tous</a>
+        <a class="dropdown-item check-item" data-param="platform" data-valeur="ps3">PS3</a>
+        <a class="dropdown-item check-item" data-param="platform" data-valeur="ps4">PS4</a>
+        <a class="dropdown-item check-item" data-param="platform" data-valeur="ps5">PS5</a>
+        <a class="dropdown-item check-item" data-param="platform" data-valeur="vita">PS Vita</a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item check-item" data-param="opt" data-valeur="vr">PS VR</a>
+        <a class="dropdown-item check-item" data-param="opt" data-valeur="plus">PS+ Extra</a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item check-item" data-param="opt" data-valeur="impossible">Platines impossibles</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Régions
+    </button>
+    <div class="dropdown-menu" data-groupe="region" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="region" data-valeur="">Toutes</a>
+        <a class="dropdown-item choix" data-param="region" data-valeur="fr">France</a>
+        <a class="dropdown-item choix" data-param="region" data-valeur="intl">Etranger</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Lettres
+    </button>
+    <div class="dropdown-menu" data-groupe="lettres" data-action="click->recherche#filtre">
+        <a class="dropdown-item check-item check-all check" data-valeur="">Toutes</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="0-9">0-9</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="a">A</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="b">B</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="c">C</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="d">D</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="e">E</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="f">F</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="g">G</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="h">H</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="i">I</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="j">J</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="k">K</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="l">L</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="m">M</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="n">N</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="o">O</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="p">P</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="q">Q</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="r">R</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="s">S</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="t">T</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="u">U</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="v">V</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="w">W</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="x">X</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="y">Y</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="z">Z</a>
+        <a class="dropdown-item check-item" data-param="letter" data-valeur="other">Autres</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Genres
+    </button>
+    <div class="dropdown-menu" data-groupe="genres" data-action="click->recherche#filtre">
+        <a class="dropdown-item check-item check-all check" data-valeur="">Tous</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="action">Action</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="skill">Adresse</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="arcade">Arcade</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="adventure">Aventure</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="battle-royale">Battle Royale</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="beat-em-up">Beat&#039;em all</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="breakout">Casse-briques</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="coaching">Coaching</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="fighting">Combat</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="compilation">Compilation</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="racing">Course</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="creation">Création</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="fps">FPS</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="interactive-fiction">Fiction Interactive</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="pinball">Flipper</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="management">Gestion</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="indie">Indépendant</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="stealth">Infiltration</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="card-game">Jeu de Cartes</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="board-game">Jeu de société</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="educational">Ludo-Educatif</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="mmo">MMO</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="party">Party Game</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="platformer">Plates-formes</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="easy-platinum">Platine Rapide/Facile</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="point-and-click">Point&amp;Click</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="puzzle">Puzzle Game</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="rpg">RPG</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="rail-shooter">Rail Shooter</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="rhythm">Rythme</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="logic">Réflexion</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="shmup">Shoot&#039;em Up</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="simulation">Simulation</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="sports">Sport</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="strategy">Stratégie</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="survival-horror">Survival-horror</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="tps">TPS</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="tactics">Tactique</a>
+        <a class="dropdown-item check-item" data-param="genre" data-valeur="visual-novel">Visual Novel</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Platine
+    </button>
+    <div class="dropdown-menu" data-groupe="plat" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="plat" data-valeur="">Tous</a>
+        <a class="dropdown-item choix" data-param="plat" data-valeur="yes">Avec</a>
+        <a class="dropdown-item choix" data-param="plat" data-valeur="no">Sans</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Guide
+    </button>
+    <div class="dropdown-menu" data-groupe="guide" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="guide" data-valeur="">Tous</a>
+        <a class="dropdown-item choix" data-param="guide" data-valeur="yes">Avec</a>
+        <a class="dropdown-item choix" data-param="guide" data-valeur="no">Sans</a>
+    </div>
+</div>
+            <div class="btn-group">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Test
+    </button>
+    <div class="dropdown-menu" data-groupe="test" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="test" data-valeur="">Tous</a>
+        <a class="dropdown-item choix" data-param="test" data-valeur="yes">Avec</a>
+        <a class="dropdown-item choix" data-param="test" data-valeur="no">Sans</a>
+    </div>
+</div>
+            <div class="btn-group right">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Ordre
+    </button>
+    <div class="dropdown-menu dropdown-menu-right" data-groupe="dir" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="dir" data-valeur="asc">Croissant</a>
+        <a class="dropdown-item choix" data-param="dir" data-valeur="desc">Décroissant</a>
+    </div>
+</div>
+            <div class="btn-group right">
+    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+        Trier par
+    </button>
+    <div class="dropdown-menu dropdown-menu-right" data-groupe="sort" data-action="click->recherche#choix">
+        <a class="dropdown-item choix check" data-param="sort" data-valeur="relevance">Pertinence</a>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="new">Nouveauté</a>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="name">Alphabétique</a>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="popular">Popularité</a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="guide-date">Guides récents</a>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="guide-diff">Difficulté</a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="test-date">Tests récents</a>
+        <a class="dropdown-item choix" data-param="sort" data-valeur="test-rating">Note</a>
+    </div>
+</div>
+        </div>        <template data-recherche-target="gabarit" data-gabarit="ligne"><div class="horizontal-game-block game">
+    <a href="" data-attr="href:{url}">
+        <div class="game-picture-container" data-attr="style?image:background-image: url(&#039;{image}&#039;)|style?image2x:background-image: url(&#039;{image}&#039;); background-image: image-set(url(&#039;{image}&#039;) 1x, url(&#039;{image2x}&#039;) 2x)"></div>
+    </a>
+    <a class="game-center" href="" data-attr="href:{url}">
+        <div class="game-name">
+            <h3 data-champ="nom"></h3>
+            <div class="jeu-pf" data-pour="plateformes" data-attr="class:jeu-pf jeu-pf-{.}" data-champ="."></div>
+<div class="jeu-pf psextra" title="Jeu PS Plus Extra" data-pour="options" data-si=".=psnow">Extra</div>
+<img src="https://static.psthc.fr/psvr.png" class="icone-option" title="Jeu Playstation VR" alt="Jeu Playstation VR" data-pour="options" data-si=".=psvr">
+<img src="https://static.psthc.fr/trophees_ps5/2020-platinum-impossible-medium.png" class="icone-option" title="Platine ou 100% impossible" alt="Platine ou 100% impossible" data-pour="options" data-si=".=impossible">
+            <div class="jeu-pf dlc" data-si="dlc" data-champ="texteDlc">0 DLC</div> <span class="game-gamers" data-champ="texteJoueurs">0 joueur</span>
+        </div>
+    </a>
+    <div class="game-right">
+        <a class="test-note" href="" data-si="noteTest" data-attr="href:{urlTest}|style?testV2:background-image: url(&#039;https://static.psthc.fr/v3/test-crown-{couronne}.png&#039;);" data-texte="">
+            {noteTest}<span class="cdc_note" data-si="coupDeCoeurTest"><i class="fas fa-heart"></i></span>        </a>
+        <div class="test-note empty" data-sauf="noteTest"></div>
+        <a class="guide-note" href="" data-si="noteGuide" data-attr="href:{urlGuide}" data-texte="">{noteGuide}<span class="cdc_note" data-si="coupDeCoeurGuide"><i class="fas fa-heart"></i></span></a>
+        <div class="guide-note empty" data-sauf="noteGuide"></div>
+        <a class="game-trophies progress-0" href="" data-jeu="0" data-attr="href:{url}|data-jeu:{id}">
+            <div class="platine" data-champ="trophees.platine">0</div>
+            <div class="gold" data-champ="trophees.or">0</div>
+            <div class="silver" data-champ="trophees.argent">0</div>
+            <div class="bronze" data-champ="trophees.bronze">0</div>
+            <div class="clearer"></div>
+        </a>
+        <div class="clearer"></div>
+    </div>
+    <div class="clearer"></div>
+</div>
+</template>
+        <template data-recherche-target="gabarit" data-gabarit="resume"><div class="list-content"><p class="mb-0 text-center" data-texte="">{total} jeux correspondant à votre recherche<em class="resume-filtres resume-filtres-bloc" data-champ="resume"></em></p></div>
+</template>
+        <template data-recherche-target="gabarit" data-gabarit="vide"><div class="list-content"><p class="mb-0 text-center">Aucun jeu ne correspond à votre recherche. <a href="/search">Retirer les filtres</a></p></div>
+</template>
+        <div id="list-container" data-recherche-target="liste">
+<div class="list-content"><p class="mb-0 text-center">3 jeux correspondant à votre recherche<em class="resume-filtres resume-filtres-bloc">Toutes plateformes, Jeux tous pays, Trié par pertinence (croissant)</em></p></div>
+
+<div class="horizontal-game-block game">
+    <a href="/games/astro-bot-ps5/trophies">
+        <div class="game-picture-container" style="background-image: url(&#039;https://img1.psthc.fr/thumbs/29428/00_66d11a89e7770-136x75.webp&#039;); background-image: image-set(url(&#039;https://img1.psthc.fr/thumbs/29428/00_66d11a89e7770-136x75.webp&#039;) 1x, url(&#039;https://img1.psthc.fr/thumbs/29428/00_66d11a89e7770-318x175.webp&#039;) 2x)"></div>
+    </a>
+    <a class="game-center" href="/games/astro-bot-ps5/trophies">
+        <div class="game-name">
+            <h3>Astro Bot</h3>
+            <div class="jeu-pf jeu-pf-ps5">ps5</div><div class="jeu-pf psextra" title="Jeu PS Plus Extra">Extra</div>
+            <div class="jeu-pf dlc">4 DLC</div> <span class="game-gamers">9923 joueurs</span>
+        </div>
+    </a>
+    <div class="game-right">
+        <div class="test-note empty"></div>
+        <a class="guide-note" href="/games/astro-bot-ps5/guide">4</a>
+        <a class="game-trophies progress-0" href="/games/astro-bot-ps5/trophies" data-jeu="28915">
+            <div class="platine">1</div>
+            <div class="gold">2</div>
+            <div class="silver">19</div>
+            <div class="bronze">41</div>
+            <div class="clearer"></div>
+        </a>
+        <div class="clearer"></div>
+    </div>
+    <div class="clearer"></div>
+</div>
+
+<div class="horizontal-game-block game">
+    <a href="/games/astro-bot-ps5-0002/trophies">
+        <div class="game-picture-container" style="background-image: url(&#039;https://img1.psthc.fr/thumbs/39276/00_693cc53cc7df0-136x75.webp&#039;); background-image: image-set(url(&#039;https://img1.psthc.fr/thumbs/39276/00_693cc53cc7df0-136x75.webp&#039;) 1x, url(&#039;https://img1.psthc.fr/thumbs/39276/00_693cc53cc7df0-318x175.webp&#039;) 2x)"></div>
+    </a>
+    <a class="game-center" href="/games/astro-bot-ps5-0002/trophies">
+        <div class="game-name">
+            <h3>Astro Bot [CN]</h3>
+            <div class="jeu-pf jeu-pf-ps5">ps5</div>
+             <span class="game-gamers">4 joueurs</span>
+        </div>
+    </a>
+    <div class="game-right">
+        <div class="test-note empty"></div>
+        <div class="guide-note empty"></div>
+        <a class="game-trophies progress-0" href="/games/astro-bot-ps5-0002/trophies" data-jeu="38767">
+            <div class="platine">1</div>
+            <div class="gold">2</div>
+            <div class="silver">17</div>
+            <div class="bronze">23</div>
+            <div class="clearer"></div>
+        </a>
+        <div class="clearer"></div>
+    </div>
+    <div class="clearer"></div>
+</div>
+
+<div class="horizontal-game-block game">
+    <a href="/games/astro-bot-rescue-mission-ps4/trophies">
+        <div class="game-picture-container" style="background-image: url(&#039;https://img1.psthc.fr/thumbs/8380/00_5bb068918bd0b-136x75.webp&#039;); background-image: image-set(url(&#039;https://img1.psthc.fr/thumbs/8380/00_5bb068918bd0b-136x75.webp&#039;) 1x, url(&#039;https://img1.psthc.fr/thumbs/8380/00_5bb068918bd0b-318x175.webp&#039;) 2x)"></div>
+    </a>
+    <a class="game-center" href="/games/astro-bot-rescue-mission-ps4/trophies">
+        <div class="game-name">
+            <h3>Astro Bot Rescue Mission</h3>
+            <div class="jeu-pf jeu-pf-ps4">ps4</div><img src="https://static.psthc.fr/psvr.png" class="icone-option" title="Jeu Playstation VR" alt="Jeu Playstation VR">
+             <span class="game-gamers">2144 joueurs</span>
+        </div>
+    </a>
+    <div class="game-right">
+        <a class="test-note" href="/games/astro-bot-rescue-mission-ps4/test">
+            18        </a>
+        <a class="guide-note" href="/games/astro-bot-rescue-mission-ps4/guide">4</a>
+        <a class="game-trophies progress-0" href="/games/astro-bot-rescue-mission-ps4/trophies" data-jeu="7909">
+            <div class="platine">1</div>
+            <div class="gold">3</div>
+            <div class="silver">19</div>
+            <div class="bronze">14</div>
+            <div class="clearer"></div>
+        </a>
+        <div class="clearer"></div>
+    </div>
+    <div class="clearer"></div>
+</div>
+
+
+        </div>
+        <div id="list-pagination" data-recherche-target="pagination">
+
+        </div>
+    </div>
+</div>
+<div class="clearer"></div>
+</main>
+<script data-cfasync="false" src="/assets/javascript/jquery-3.7.1.min.js?assets_version=153"></script>
+<script src="/assets/javascript/core.js?assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/bbcode.js?v=6&amp;assets_version=153" defer type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script type="84c2d374d5de11b01f4aaaf3-text/javascript">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T5HJ4V8');</script>
+<script async src="https://do69ll745l27z.cloudfront.net/scripts/master/psthc.js" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/jquery.datetimepicker.full.min.js" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/jquery.rollingslider.js" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/menus.js?v=8&amp;assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/scripts.js?v=35&amp;assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/prosilver/template/forum_fn.js?assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/prosilver/template/ajax.js?assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/verre.js?v=21&amp;assets_version=153" type="84c2d374d5de11b01f4aaaf3-text/javascript"></script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="84c2d374d5de11b01f4aaaf3-|49" defer></script><script>window.__CF$cv$params={r:'a727c945e89fdf00',t:'MTc5ODcwNDQwMA==',u:'01a2cb230839755b93a7f563387e8f3a',ut:'ChQ1-PxWeSqDJI4RzKTGpGd3EORSnP-0fiQQz92SpFoyTmMGeLwuSMhqtcThiStwBFQZbi9gIKAPwalb_-uuah5ejCOZ6q46MPiPvVQRruUVuOE7WxvDy7mGWYbjVZ196hs5I_WDr7wZuhc6ys2ztI-71oBUNMdpX9kkAKFeaFGzkHeA7r1JJc0P-CPlYCfY',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a727c945e89fdf00',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+</html>

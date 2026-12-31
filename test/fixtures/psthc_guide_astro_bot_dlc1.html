@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script data-cfasync="false">
+// Vignette du bucket R2 img1 absente (pas encore générée, ou purgée) : img1-vignette.php la génère puis redirige vers elle.
+// data-cfasync="false" : Rocket Loader différerait le script après le chargement, l'observateur ne verrait plus les éléments de la page.
+(function () {
+	var motif = /^https:\/\/img1\.psthc\.fr\/((?:thumbs\/(?:[0-9]+|default)|_c\/[0-9]+|__TropheeBase)\/[^?#\/]+)/;
+
+	function vignette(url) {
+		var m = motif.exec(url || '');
+		return m ? '/embed/thumb?key=' + encodeURIComponent(m[1]) : null;
+	}
+
+	// Balises <img> : écouteur posé avant le corps de la page, il voit les erreurs de toutes les images, y compris celles ajoutées ensuite.
+	document.addEventListener('error', function (e) {
+		var img = e.target, remplacement;
+		if (!img || img.tagName !== 'IMG' || img.getAttribute('data-img1-vignette')) return;
+		remplacement = vignette(img.currentSrc || img.src);
+		if (!remplacement) return;
+		img.setAttribute('data-img1-vignette', '1'); // une seule tentative par image
+		img.removeAttribute('srcset');
+		img.src = remplacement;
+	}, true);
+
+	// Images de fond (style="background-image: url(…)") : une erreur CSS ne déclenche aucun événement, l'image est sondée par un new Image().
+	// image-set() (écrans 2x) : seule la version que l'écran affiche est sondée ; à défaut, retour à la version simple.
+	function verifierFond(el) {
+		var motifUrl = /url\(\s*['"]?([^'")]+)/g, fond = el.style.backgroundImage || '', urls = [], m, url, remplacement, sonde;
+		while ((m = motifUrl.exec(fond))) urls.push(m[1]);
+		url = urls[(window.devicePixelRatio || 1) > 1 ? urls.length - 1 : 0];
+		if (!url || el.getAttribute('data-img1-vignette') === url || !(remplacement = vignette(url) || (url !== urls[0] && vignette(urls[0]) && urls[0]))) return;
+		el.setAttribute('data-img1-vignette', url); // une seule tentative par image
+		sonde = new Image();
+		sonde.onerror = function () {
+			el.style.backgroundImage = "url('" + remplacement + "')";
+		};
+		sonde.src = url;
+	}
+
+	// Éléments du corps de la page au fil de leur insertion, ajoutés ensuite, ou dont le fond est posé plus tard (lazy loading data-bg)
+	new MutationObserver(function (mutations) {
+		mutations.forEach(function (mutation) {
+			if (mutation.type === 'attributes') {
+				verifierFond(mutation.target);
+				return;
+			}
+			mutation.addedNodes.forEach(function (noeud) {
+				if (noeud.nodeType !== 1) return;
+				verifierFond(noeud);
+				noeud.querySelectorAll('[style*="img1.psthc.fr"]').forEach(verifierFond);
+			});
+		});
+	}).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+})();
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro Bot : Guide du DLC Circuit Stellaire (PS5) · PSTHC.fr Trophées, Guides, Entraides</title>
+<meta name="description" content="Guide des trophées du DLC Circuit Stellaire de Astro Bot (PS5). Temps nécessaire pour obtenir tous les trophées : 15 minutes. Difficulté des trophées : 3/10. Nombre minimum de parties : 1. Nombre de trophées pouvant être manqués : 0. Nombre de trophées online : 0. Version du jeu : 1.011.000">
+<link rel="alternate" type="application/rss+xml" title="Flux RSS de PSTHC.fr" href="https://www.psthc.fr/flux.xml">
+<link rel="canonical" href="https://www.psthc.fr/games/astro-bot-ps5/guide/dlc/1">
+<meta name="robots" content="max-image-preview:large">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=3">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-11522917-3" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script type="62b07a9ad0119b17c813095d-text/javascript">
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'UA-11522917-3');
+  if (document.cookie.indexOf('psthc_connecte=') !== -1) document.documentElement.classList.add('connecte'); else try { localStorage.removeItem('psthc_moi'); } catch (e) {}
+</script>
+<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/jRating/jRating.jquery.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/main.css?assets_version=153&amp;v=40">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/jquery.datetimepicker.min.css">
+<link rel="stylesheet" href="/sf/assets/styles/compat_html5-4srzEgR.css">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/bbcode.css?v=21&amp;assets_version=153">
+<link rel="stylesheet" href="/sf/assets/styles/visionneuse-FhBbdbo.css">
+<meta property="fb:admins" content="115689368484009">
+<meta property="og:title" content="Astro Bot : Guide du DLC Circuit Stellaire (PS5)">
+<meta property="og:site_name" content="PSTHC.fr">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:description" content="Guide des trophées du DLC Circuit Stellaire de Astro Bot (PS5). Temps nécessaire pour obtenir tous les trophées : 15 minutes. Difficulté des trophées : 3/10. Nombre minimum de parties : 1. Nombre de trophées pouvant être manqués : 0. Nombre de trophées online : 0. Version du jeu : 1.011.000">
+<meta property="og:url" content="https://www.psthc.fr/games/astro-bot-ps5/guide/dlc/1">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://www.psthc.fr/og/games/28915/guide-dlc.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Astro Bot (PS5) : trophées sur PSTHC.fr">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Astro Bot : Guide du DLC Circuit Stellaire (PS5)">
+<meta name="twitter:description" content="Guide des trophées du DLC Circuit Stellaire de Astro Bot (PS5). Temps nécessaire pour obtenir tous les trophées : 15 minutes. Difficulté des trophées : 3/10. Nombre minimum de parties : 1. Nombre de trophées pouvant être manqués : 0. Nombre de trophées online : 0. Version du jeu : 1.011.000">
+<meta name="twitter:image" content="https://www.psthc.fr/og/games/28915/guide-dlc.jpg">
+<meta name="twitter:image:alt" content="Astro Bot (PS5) : trophées sur PSTHC.fr">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","@id":"https://www.psthc.fr/games/astro-bot-ps5/trophies#jeu","name":"Astro Bot","url":"https://www.psthc.fr/games/astro-bot-ps5/trophies","description":"Guide des trophées du DLC Circuit Stellaire de Astro Bot (PS5). Temps nécessaire pour obtenir tous les trophées : 15 minutes. Difficulté des trophées : 3/10. Nombre minimum de parties : 1. Nombre de trophées pouvant être manqués : 0. Nombre de trophées online : 0. Version du jeu : 1.011.000","gamePlatform":["PlayStation 5"],"inLanguage":"fr","image":{"@type":"ImageObject","contentUrl":"https://img1.psthc.fr/29428/00_66d11a89e7770.PNG","url":"https://img1.psthc.fr/29428/00_66d11a89e7770.PNG","creditText":"PSTHC.FR","license":"https://www.psthc.fr/terms#propriete-intellectuelle","acquireLicensePage":"https://www.psthc.fr/terms#propriete-intellectuelle"},"genre":["Plates-formes"],"datePublished":"2024-09-06"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://www.psthc.fr/"},{"@type":"ListItem","position":2,"name":"Jeux","item":"https://www.psthc.fr/games"},{"@type":"ListItem","position":3,"name":"Astro Bot","item":"https://www.psthc.fr/games/astro-bot-ps5/trophies"},{"@type":"ListItem","position":4,"name":"Guide du DLC Circuit Stellaire","item":"https://www.psthc.fr/games/astro-bot-ps5/guide/dlc/1"}]}]}</script>
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/verre-fonds.css?v=4&amp;assets_version=153">
+<link rel="stylesheet" href="/styles/styleTHCv4/theme/verre.css?v=166&amp;assets_version=153">
+
+<script type="importmap">
+{
+    "imports": {
+        "app": "/sf/assets/app-VUrxjcZ.js",
+        "/sf/assets/stimulus_bootstrap.js": "/sf/assets/stimulus_bootstrap-xCO4u8H.js",
+        "@symfony/stimulus-bundle": "/sf/assets/@symfony/stimulus-bundle/loader-IOzBDLu.js",
+        "@hotwired/stimulus": "/sf/assets/vendor/@hotwired/stimulus/stimulus.index-ryewcoo.js",
+        "/sf/assets/@symfony/stimulus-bundle/controllers.js": "/sf/assets/@symfony/stimulus-bundle/controllers--M0ZtWC.js",
+        "/sf/assets/controllers/acces_rapide_controller.js": "/sf/assets/controllers/acces_rapide_controller-cn9wz4j.js",
+        "/sf/assets/controllers/actualite_controller.js": "/sf/assets/controllers/actualite_controller-AvDl8xc.js",
+        "/sf/assets/controllers/calendrier_controller.js": "/sf/assets/controllers/calendrier_controller-O5i84DD.js",
+        "/sf/assets/controllers/carte_aleatoire_controller.js": "/sf/assets/controllers/carte_aleatoire_controller-MLQpWHh.js",
+        "/sf/assets/controllers/carte_controller.js": "/sf/assets/controllers/carte_controller-f0zHnJb.js",
+        "/sf/assets/controllers/checklist_controller.js": "/sf/assets/controllers/checklist_controller-k9neEaR.js",
+        "/sf/assets/controllers/compteur_vues_controller.js": "/sf/assets/controllers/compteur_vues_controller-WbD3UfS.js",
+        "/sf/assets/controllers/defilement_controller.js": "/sf/assets/controllers/defilement_controller-Kd9uA0i.js",
+        "/sf/assets/controllers/defilement_vertical_controller.js": "/sf/assets/controllers/defilement_vertical_controller-yDmnypM.js",
+        "/sf/assets/controllers/enregistrement_psn_controller.js": "/sf/assets/controllers/enregistrement_psn_controller-a72AbGO.js",
+        "/sf/assets/controllers/fragment_controller.js": "/sf/assets/controllers/fragment_controller-xo1cMSl.js",
+        "/sf/assets/controllers/liste_jeux_controller.js": "/sf/assets/controllers/liste_jeux_controller-TeMVFyR.js",
+        "/sf/assets/controllers/liste_news_controller.js": "/sf/assets/controllers/liste_news_controller-VpeZ6BG.js",
+        "/sf/assets/controllers/liste_sessions_controller.js": "/sf/assets/controllers/liste_sessions_controller-Thbtw3W.js",
+        "/sf/assets/controllers/moi_controller.js": "/sf/assets/controllers/moi_controller-gH7WaFY.js",
+        "/sf/assets/controllers/navbar_controller.js": "/sf/assets/controllers/navbar_controller-SHdLwRg.js",
+        "/sf/assets/controllers/profil_jeux_controller.js": "/sf/assets/controllers/profil_jeux_controller-gxltUtF.js",
+        "/sf/assets/controllers/publications_controller.js": "/sf/assets/controllers/publications_controller-ryBZ193.js",
+        "/sf/assets/controllers/recherche_controller.js": "/sf/assets/controllers/recherche_controller-D-9uGOX.js",
+        "/sf/assets/controllers/selecteur_images_controller.js": "/sf/assets/controllers/selecteur_images_controller-12uqysk.js",
+        "/sf/assets/controllers/session_jeu_controller.js": "/sf/assets/controllers/session_jeu_controller-AdDhMCt.js",
+        "/sf/assets/controllers/stats_profil_controller.js": "/sf/assets/controllers/stats_profil_controller-loT6384.js",
+        "/sf/assets/controllers/twitch_controller.js": "/sf/assets/controllers/twitch_controller-RwtJA6k.js",
+        "/sf/assets/controllers/upimage_controller.js": "/sf/assets/controllers/upimage_controller-hfTvHtt.js",
+        "/sf/assets/controllers/visionneuse_controller.js": "/sf/assets/controllers/visionneuse_controller-Gufk7v0.js",
+        "/sf/assets/controllers/ligne_cliquable_controller.js": "/sf/assets/controllers/ligne_cliquable_controller-wQUuk0R.js",
+        "/sf/assets/controllers/awards_resultats_controller.js": "/sf/assets/controllers/awards_resultats_controller-my3jrfV.js",
+        "/sf/assets/controllers/awards_vote_controller.js": "/sf/assets/controllers/awards_vote_controller-bNwT4rh.js",
+        "/sf/assets/controllers/fiche_jeu_controller.js": "/sf/assets/controllers/fiche_jeu_controller-ABTA209.js",
+        "/sf/assets/controllers/profil_controller.js": "/sf/assets/controllers/profil_controller-LxfFFhu.js",
+        "/sf/assets/controllers/arriere_plan_controller.js": "/sf/assets/controllers/arriere_plan_controller-Roa6sVZ.js",
+        "/sf/assets/controllers/classement_controller.js": "/sf/assets/controllers/classement_controller-grdVgcs.js",
+        "/sf/assets/ecriture.js": "/sf/assets/ecriture-_yftbbf.js",
+        "/sf/assets/lib/filtres_url.js": "/sf/assets/lib/filtres_url-YDHUc16.js",
+        "/sf/assets/lib/ligne_gabarit.js": "/sf/assets/lib/ligne_gabarit-AxQR6i4.js",
+        "/sf/assets/lib/ilot_api.js": "/sf/assets/lib/ilot_api-1l99bvs.js",
+        "/sf/assets/lib/filtres_publications.js": "/sf/assets/lib/filtres_publications-8kAA3Xr.js",
+        "/sf/assets/lib/envoi_image.js": "/sf/assets/lib/envoi_image-r6gsNjM.js",
+        "/sf/assets/upimage.js": "/sf/assets/upimage-KrhSlcw.js",
+        "/sf/assets/controllers/csrf_protection_controller.js": "/sf/assets/controllers/csrf_protection_controller-6ynUAeX.js"
+    }
+}
+</script><script type="62b07a9ad0119b17c813095d-text/javascript">
+if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap')) (function () {
+    const script = document.createElement('script');
+    script.src = 'https://ga.jspm.io/npm:es-module-shims@1.10.0/dist/es-module-shims.js';
+    if (document.currentScript?.nonce) script.nonce = document.currentScript.nonce;
+    script.setAttribute('crossorigin', 'anonymous');
+    script.setAttribute('integrity', 'sha384-ie1x72Xck445i0j4SlNJ5W5iGeL3Dpa0zD48MZopgWsjNB/lt60SuG1iduZGNnJn');
+    document.head.appendChild(script);
+})();
+</script>
+<link rel="modulepreload" href="/sf/assets/app-VUrxjcZ.js">
+<link rel="modulepreload" href="/sf/assets/stimulus_bootstrap-xCO4u8H.js">
+<link rel="modulepreload" href="/sf/assets/@symfony/stimulus-bundle/loader-IOzBDLu.js">
+<link rel="modulepreload" href="/sf/assets/vendor/@hotwired/stimulus/stimulus.index-ryewcoo.js">
+<link rel="modulepreload" href="/sf/assets/@symfony/stimulus-bundle/controllers--M0ZtWC.js">
+<link rel="modulepreload" href="/sf/assets/controllers/acces_rapide_controller-cn9wz4j.js">
+<link rel="modulepreload" href="/sf/assets/controllers/actualite_controller-AvDl8xc.js">
+<link rel="modulepreload" href="/sf/assets/controllers/calendrier_controller-O5i84DD.js">
+<link rel="modulepreload" href="/sf/assets/controllers/carte_aleatoire_controller-MLQpWHh.js">
+<link rel="modulepreload" href="/sf/assets/controllers/carte_controller-f0zHnJb.js">
+<link rel="modulepreload" href="/sf/assets/controllers/checklist_controller-k9neEaR.js">
+<link rel="modulepreload" href="/sf/assets/controllers/compteur_vues_controller-WbD3UfS.js">
+<link rel="modulepreload" href="/sf/assets/controllers/defilement_controller-Kd9uA0i.js">
+<link rel="modulepreload" href="/sf/assets/controllers/defilement_vertical_controller-yDmnypM.js">
+<link rel="modulepreload" href="/sf/assets/controllers/enregistrement_psn_controller-a72AbGO.js">
+<link rel="modulepreload" href="/sf/assets/controllers/fragment_controller-xo1cMSl.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_jeux_controller-TeMVFyR.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_news_controller-VpeZ6BG.js">
+<link rel="modulepreload" href="/sf/assets/controllers/liste_sessions_controller-Thbtw3W.js">
+<link rel="modulepreload" href="/sf/assets/controllers/moi_controller-gH7WaFY.js">
+<link rel="modulepreload" href="/sf/assets/controllers/navbar_controller-SHdLwRg.js">
+<link rel="modulepreload" href="/sf/assets/controllers/profil_jeux_controller-gxltUtF.js">
+<link rel="modulepreload" href="/sf/assets/controllers/publications_controller-ryBZ193.js">
+<link rel="modulepreload" href="/sf/assets/controllers/recherche_controller-D-9uGOX.js">
+<link rel="modulepreload" href="/sf/assets/controllers/selecteur_images_controller-12uqysk.js">
+<link rel="modulepreload" href="/sf/assets/controllers/session_jeu_controller-AdDhMCt.js">
+<link rel="modulepreload" href="/sf/assets/controllers/stats_profil_controller-loT6384.js">
+<link rel="modulepreload" href="/sf/assets/controllers/twitch_controller-RwtJA6k.js">
+<link rel="modulepreload" href="/sf/assets/controllers/upimage_controller-hfTvHtt.js">
+<link rel="modulepreload" href="/sf/assets/controllers/visionneuse_controller-Gufk7v0.js">
+<link rel="modulepreload" href="/sf/assets/controllers/ligne_cliquable_controller-wQUuk0R.js">
+<link rel="modulepreload" href="/sf/assets/controllers/awards_resultats_controller-my3jrfV.js">
+<link rel="modulepreload" href="/sf/assets/controllers/awards_vote_controller-bNwT4rh.js">
+<link rel="modulepreload" href="/sf/assets/controllers/fiche_jeu_controller-ABTA209.js">
+<link rel="modulepreload" href="/sf/assets/controllers/profil_controller-LxfFFhu.js">
+<link rel="modulepreload" href="/sf/assets/controllers/arriere_plan_controller-Roa6sVZ.js">
+<link rel="modulepreload" href="/sf/assets/controllers/classement_controller-grdVgcs.js">
+<link rel="modulepreload" href="/sf/assets/ecriture-_yftbbf.js">
+<link rel="modulepreload" href="/sf/assets/lib/filtres_url-YDHUc16.js">
+<link rel="modulepreload" href="/sf/assets/lib/ligne_gabarit-AxQR6i4.js">
+<link rel="modulepreload" href="/sf/assets/lib/ilot_api-1l99bvs.js">
+<link rel="modulepreload" href="/sf/assets/lib/filtres_publications-8kAA3Xr.js">
+<link rel="modulepreload" href="/sf/assets/lib/envoi_image-r6gsNjM.js">
+<link rel="modulepreload" href="/sf/assets/upimage-KrhSlcw.js">
+<script type="62b07a9ad0119b17c813095d-module">import 'app';</script>
+</head>
+<body id="phpbb" class="nojs notouch section-thc-unjeux ltr"      data-controller="moi navbar" data-action="moi:charge@window->navbar#charge moi:echec@window->navbar#echec" data-moi-cookie-value="psthc_connecte" data-moi-url-value="/api/me" data-moi-contexte-value="jeu:28915">
+<header id="header">
+    <a id="btnMainMenu" class="header-button header-tab">
+        <span class="header-button fas fa-bars"></span>
+        <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span>
+    </a>
+    <a class="logo header-tab" href="/"><img id="logo" src="/styles/styleTHCv4/theme/images/logo.svg" width="158" height="20" alt="PSTHC"></a><form id="header-search" class="search-bar header-tab" action="/search" data-action-jeux="/search" data-action-joueurs="/search/players" method="get" autocomplete="off">
+        <input type="text" class="search-box" placeholder="Rechercher un jeu ou un membre" id="header-search-input" name="q"><a title="Rechercher" class="search-button" href="/search" onmousedown="if (!window.__cfRLUnblockHandlers) return false; var q=document.getElementById('header-search-input').value.trim();this.href=this.closest('form').dataset.actionJeux+(q?'?q='+encodeURIComponent(q):'');" onclick="if (!window.__cfRLUnblockHandlers) return false; if(!event.ctrlKey&amp;&amp;!event.metaKey&amp;&amp;!event.shiftKey){event.preventDefault();$('#header-search').submit();}" data-cf-modified-62b07a9ad0119b17c813095d-=""><span class="search-button fas fa-search"></span></a>
+        <input type="submit" value="rechercher" style="display: none;">
+        <div id="header-search-results"></div>
+        <div id="search-mask"></div>
+    </form>
+    <div class="header-right">
+        <a id="btnConnect" href="/ucp.php?mode=login&amp;redirect=games%2Fastro-bot-ps5%2Fguide%2Fdlc%2F1" title="Se connecter" class="header-button" data-navbar-target="anonyme"><span class="header-button fas fa-power-off"></span></a>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnMessages" title="Messagerie" class="header-button" href="/ucp.php?i=pm&amp;folder=inbox" data-navbar-target="lien compteurLien" data-lien="messagesPrives" data-compteur="messages">
+                <span class="header-button fas fa-envelope"></span>
+                <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="messages"></span>
+            </a>
+        </div>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnNotifications" title="Notifications" class="header-button header-tab" data-action="click->navbar#notifications" data-navbar-target="compteurLien" data-compteur="notifications">
+                <span class="header-button fas fa-bell"></span>
+                <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span>
+            </a>
+            <div id="menu-notifications">
+                <div data-navbar-target="listeNotifications"></div>
+                <div class="menu-item detailed" data-navbar-target="resumeNotifications"><i>Chargement…</i></div>
+                <hr class="grey-line">
+                <a href="/ucp.php?i=ucp_notifications" data-navbar-target="lien" data-lien="notifications">
+                    <div class="menu-item"><span class="grey menu-icon fas fa-ellipsis-h"></span>Tout voir</div>
+                </a>
+                <a href="/ucp.php?i=ucp_notifications&amp;mode=notification_options">
+                    <div class="menu-item"><span class="grey menu-icon fas fa-cog"></span>Préférences</div>
+                </a>
+            </div>
+        </div>
+        <div class="header-tab" hidden data-navbar-target="membre">
+            <a id="btnTools" title="Outils PSTHC" class="header-button header-tab"><span class="header-button fas fa-toolbox"></span></a>
+            <div id="menu-tools"><div class="menu-divider-label">Contributions</div>
+<a href="/admin/images">
+    <div class="menu-item"><span class="grey menu-icon fas fa-cloud-upload-alt"></span>Héberger mes Images</div>
+</a>
+<a href="/admin/guides" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Rédiger un Guide</div>
+</a>
+<a href="/guides-thc-mode-emploi-centralisation/topic5099.html" title="Demander à rédiger un guide" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Demander à rédiger un Guide</div>
+</a>
+<a href="/admin/tests" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Rédiger un Test</div>
+</a>
+<a href="/tests-thc-aide/topic31112.html" title="Demander à rédiger un test" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Demander à rédiger un Test</div>
+</a>
+<a href="https://wordpress.psthc.fr/wp-admin/" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_NEWS">
+    <div class="menu-item"><span class="grey menu-icon fas fa-newspaper"></span>Écrire une News</div>
+</a>
+<a href="/admin/stream" hidden data-navbar-target="droit" data-roles="ROLE_STREAM ROLE_ADMIN">
+    <div class="menu-item"><span class="grey menu-icon fab fa-twitch"></span>Gestion du bandeau Twitch</div>
+</a>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_GESTION_BDD">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Gestion BDD</div>
+    <a href="/admin/games">
+        <div class="menu-item"><span class="grey menu-icon fas fa-database"></span>Gestion de la base de donnée des jeux</div>
+    </a>
+    <a href="/admin/games/options">
+        <div class="menu-item"><span class="grey menu-icon fas fa-sliders-h"></span>Options rapides des jeux</div>
+    </a>
+</div>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_ADMIN">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Admin</div>
+    <a href="/admin/games/checks">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tags"></span>Jeux sans genre et nouveaux DLC</div>
+    </a>
+    <a href="/admin/games/links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-exchange-alt"></span>Liaisons des jeux entre BDD et Site</div>
+    </a>
+    <a href="/admin/games/delete">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trash-alt"></span>Supprimer des jeux</div>
+    </a>
+    <a href="/admin/psn-links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-link"></span>Gestion des liaisons PSN</div>
+    </a>
+    <a href="/admin/cheaters">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-secret"></span>Classement des cheaters</div>
+    </a>
+    <hr class="grey-line">
+    <div class="menu-divider-label">API</div>
+    <a href="/admin/api-token">
+        <div class="menu-item"><span class="grey menu-icon fas fa-key"></span>Tokens de l'API Sony</div>
+    </a>
+    <a href="/admin/api-monitor">
+        <div class="menu-item"><span class="grey menu-icon fas fa-chart-line"></span>Suivi de l'API THC</div>
+    </a>
+    <a href="/admin/api-logs">
+        <div class="menu-item"><span class="grey menu-icon fas fa-file-alt"></span>Derniers logs de l'API Sony</div>
+    </a>
+</div>
+</div>
+        </div>
+        <div class="header-tab header-tab-member" hidden data-navbar-target="membre">
+            <a id="btnMember" title="Membre" class="header-profile"><img src="https://www.psthc.fr/sf/images/avatar_base.png" alt="" loading="lazy" data-navbar-target="avatar"><span data-navbar-target="pseudo"></span></a>
+            <div id="menu-member"><a href="/ucp.php" data-navbar-target="lien" data-lien="profil" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fab fa-playstation"></span>Mon profil</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="statistiques" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fas fa-chart-bar"></span>Mes statistiques</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="contributions">
+    <div class="menu-item"><span class="grey menu-icon fas fa-folder-plus"></span>Mes publications</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php" data-navbar-target="lien" data-lien="panneau">
+    <div class="menu-item"><span class="grey menu-icon fas fa-user"></span>Mon compte</div>
+</a>
+<a href="/account/trophy-card">
+    <div class="menu-item"><span class="grey menu-icon fas fa-address-card"></span>Ma carte des trophées</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php?mode=logout" data-navbar-target="lien" data-lien="deconnexion">
+    <div id="btnDisconnect" class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Me déconnecter</div>
+</a>
+</div>
+        </div>
+    </div>
+</header>
+
+<nav id="menu-main" aria-label="Menu principal">
+        <div data-controller="fragment" data-fragment-url-value="/fragments/stream-menu"></div>
+                <a href="/awards/2026/presentation">
+        <div class="menu-item menu-awards"><span class="menu-icon far fa-thumbs-up"></span>THC Awards 2026</div>
+    </a>
+    
+    <div class="menus-mobile" data-navbar-target="anonyme">
+        <a href="/ucp.php?mode=login&amp;redirect=games%2Fastro-bot-ps5%2Fguide%2Fdlc%2F1">
+            <div class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Connexion</div>
+        </a>
+    </div>
+    <div class="menus-mobile" hidden data-navbar-target="membre">
+        <a class="has-submenu">
+            <div class="menu-item"><img src="https://www.psthc.fr/sf/images/avatar_base.png" alt="" style="margin: 0 7px;" loading="lazy" data-navbar-target="avatar"><span data-navbar-target="pseudo"></span></div>
+        </a>
+        <div class="submenus"><a href="/ucp.php" data-navbar-target="lien" data-lien="profil" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fab fa-playstation"></span>Mon profil</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="statistiques" data-optionnel>
+    <div class="menu-item"><span class="grey menu-icon fas fa-chart-bar"></span>Mes statistiques</div>
+</a>
+<a href="/ucp.php" data-navbar-target="lien" data-lien="contributions">
+    <div class="menu-item"><span class="grey menu-icon fas fa-folder-plus"></span>Mes publications</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php" data-navbar-target="lien" data-lien="panneau">
+    <div class="menu-item"><span class="grey menu-icon fas fa-user"></span>Mon compte</div>
+</a>
+<a href="/account/trophy-card">
+    <div class="menu-item"><span class="grey menu-icon fas fa-address-card"></span>Ma carte des trophées</div>
+</a>
+<hr class="grey-line">
+<a href="/ucp.php?mode=logout" data-navbar-target="lien" data-lien="deconnexion">
+    <div class="menu-item"><span class="grey menu-icon fas fa-power-off"></span>Me déconnecter</div>
+</a>
+</div>
+    </div>
+    <hr class="grey-line menus-mobile showUnConnected showConnected">
+    <a href="/">
+        <div class="menu-item"><span class="grey menu-icon fas fa-home"></span>Accueil</div>
+    </a>
+    <a href="/news">
+        <div class="menu-item"><span class="grey menu-icon fas fa-globe"></span>Actualités</div>
+    </a>
+    <a href="/news/tech">
+        <div class="menu-item"><span class="grey menu-icon fas fa-laptop"></span>Actualités tech</div>
+    </a>
+    <a href="/games?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trophy"></span>Listes de trophées</div>
+    </a>
+    <a href="/guides?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Guides</div>
+    </a>
+    <a href="/tests?region=fr">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tachometer-alt"></span>Tests</div>
+    </a>
+    <hr class="grey-line">
+    <a href="/sessions">
+        <div class="menu-item"><span class="grey menu-icon fas fa-gamepad"></span>Sessions de jeu</div>
+    </a>
+    <a href="/ranking">
+        <div class="menu-item"><span class="grey menu-icon fas fa-medal"></span>Classement</div>
+    </a>
+    <a href="/forum.html">
+        <div class="menu-item"><span class="grey menu-icon fas fa-comments"></span>Forum</div>
+    </a>
+    <a href="/partners">
+        <div class="menu-item"><span class="grey menu-icon fas fa-handshake"></span>Partenaires</div>
+    </a>
+    <hr class="grey-line">
+    <a href="/team">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-friends"></span>Équipe</div>
+    </a>
+    <a href="/cdn-cgi/l/email-protection#50333f3e243133241020232438337e3622">
+        <div class="menu-item"><span class="grey menu-icon fas fa-envelope"></span>Contact</div>
+    </a>
+
+    <div hidden data-navbar-target="membre">
+        <hr class="grey-line menus-mobile">
+        <div class="menus-mobile">
+            <a href="/ucp.php?i=pm&amp;folder=inbox" data-navbar-target="lien" data-lien="messagesPrives">
+                <div class="menu-item"><span class="grey menu-icon fas fa-envelope"></span>Messagerie <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="messages"></span></div>
+            </a>
+        </div>
+        <div class="menus-mobile">
+            <a href="/ucp.php?i=ucp_notifications" data-navbar-target="lien" data-lien="notifications">
+                <div class="menu-item"><span class="grey menu-icon fas fa-bell"></span>Notifications <span class="badge-count" hidden data-navbar-target="compteur" data-compteur="notifications"></span></div>
+            </a>
+        </div>
+        <div class="menus-mobile">
+            <a class="has-submenu">
+                <div class="menu-item"><span class="grey menu-icon fas fa-toolbox"></span>Outils PSTHC</div>
+            </a>
+            <div class="submenus"><div class="menu-divider-label">Contributions</div>
+<a href="/admin/images">
+    <div class="menu-item"><span class="grey menu-icon fas fa-cloud-upload-alt"></span>Héberger mes Images</div>
+</a>
+<a href="/admin/guides" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Rédiger un Guide</div>
+</a>
+<a href="/guides-thc-mode-emploi-centralisation/topic5099.html" title="Demander à rédiger un guide" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_GUIDE ROLE_GESTIONNAIRE_GUIDE">
+    <div class="menu-item"><span class="grey menu-icon fas fa-book"></span>Demander à rédiger un Guide</div>
+</a>
+<a href="/admin/tests" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Rédiger un Test</div>
+</a>
+<a href="/tests-thc-aide/topic31112.html" title="Demander à rédiger un test" data-navbar-target="droit" data-sauf="ROLE_REDACTEUR_TEST ROLE_GESTIONNAIRE_TEST">
+    <div class="menu-item"><span class="grey menu-icon fas fa-clipboard-check"></span>Demander à rédiger un Test</div>
+</a>
+<a href="https://wordpress.psthc.fr/wp-admin/" hidden data-navbar-target="droit" data-roles="ROLE_REDACTEUR_NEWS">
+    <div class="menu-item"><span class="grey menu-icon fas fa-newspaper"></span>Écrire une News</div>
+</a>
+<a href="/admin/stream" hidden data-navbar-target="droit" data-roles="ROLE_STREAM ROLE_ADMIN">
+    <div class="menu-item"><span class="grey menu-icon fab fa-twitch"></span>Gestion du bandeau Twitch</div>
+</a>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_GESTION_BDD">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Gestion BDD</div>
+    <a href="/admin/games">
+        <div class="menu-item"><span class="grey menu-icon fas fa-database"></span>Gestion de la base de donnée des jeux</div>
+    </a>
+    <a href="/admin/games/options">
+        <div class="menu-item"><span class="grey menu-icon fas fa-sliders-h"></span>Options rapides des jeux</div>
+    </a>
+</div>
+
+<div hidden data-navbar-target="droit" data-roles="ROLE_ADMIN">
+    <hr class="grey-line">
+    <div class="menu-divider-label">Admin</div>
+    <a href="/admin/games/checks">
+        <div class="menu-item"><span class="grey menu-icon fas fa-tags"></span>Jeux sans genre et nouveaux DLC</div>
+    </a>
+    <a href="/admin/games/links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-exchange-alt"></span>Liaisons des jeux entre BDD et Site</div>
+    </a>
+    <a href="/admin/games/delete">
+        <div class="menu-item"><span class="grey menu-icon fas fa-trash-alt"></span>Supprimer des jeux</div>
+    </a>
+    <a href="/admin/psn-links">
+        <div class="menu-item"><span class="grey menu-icon fas fa-link"></span>Gestion des liaisons PSN</div>
+    </a>
+    <a href="/admin/cheaters">
+        <div class="menu-item"><span class="grey menu-icon fas fa-user-secret"></span>Classement des cheaters</div>
+    </a>
+    <hr class="grey-line">
+    <div class="menu-divider-label">API</div>
+    <a href="/admin/api-token">
+        <div class="menu-item"><span class="grey menu-icon fas fa-key"></span>Tokens de l'API Sony</div>
+    </a>
+    <a href="/admin/api-monitor">
+        <div class="menu-item"><span class="grey menu-icon fas fa-chart-line"></span>Suivi de l'API THC</div>
+    </a>
+    <a href="/admin/api-logs">
+        <div class="menu-item"><span class="grey menu-icon fas fa-file-alt"></span>Derniers logs de l'API Sony</div>
+    </a>
+</div>
+</div>
+        </div>
+    </div>
+    <hr class="grey-line">
+    <div class="menu-social" style="display: block; text-align: center">
+        <a title="Facebook" href="https://www.facebook.com/psthc" target="blank"><span class="grey menu-social-icon fab fa-facebook"></span></a>
+        <a title="X" href="https://x.com/psthc" target="blank"><span class="grey menu-social-icon fab"><svg viewBox="0 0 512 512" width="1em" height="1em" fill="currentColor" style="vertical-align: -0.125em" aria-hidden="true"><path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"/></svg></span></a>
+        <a title="Youtube" href="https://www.youtube.com/user/psthc" target="blank"><span class="grey menu-social-icon fab fa-youtube"></span></a>
+        <a title="Twitch" href="https://www.twitch.tv/psthctv" target="blank"><span class="grey menu-social-icon fab fa-twitch"></span></a>
+        <a title="Discord" href="https://discord.gg/UJC7MzF" target="blank"><span class="grey menu-social-icon fab fa-discord"></span></a>
+    </div>
+    <footer class="menu-copy">
+        PSTHC &copy; 2026. Tous droits réservés.<br><br>
+        Développé par <a href="https://www.phpbb.com/">phpBB</a>&reg; Forum Software &copy; phpBB Limited
+        <br>Traduit par <a href="https://www.phpbb-fr.com">phpBB-fr.com</a><br>
+        <a class="footer-link" href="/ucp.php?mode=privacy" title="Confidentialité"><span class="footer-link-text">Confidentialité</span></a> |
+        <a class="footer-link" href="/ucp.php?mode=terms" title="CGU"><span class="footer-link-text">CGU</span></a>
+    </footer>
+</nav>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="62b07a9ad0119b17c813095d-text/javascript">
+window.psthcMembre = (function (document) {
+  var CLE = 'psthc_moi', DUREE_CACHE = 4 * 60 * 1000, racine = document.documentElement, hydrate = false;
+  var cibles = function (nom) { return document.querySelectorAll('[data-navbar-target~="' + nom + '"]'); };
+  var sur = function (url) { return typeof url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(url); };
+  var stockage = function () { try { return window.localStorage; } catch (e) { return null; } };
+
+  function temoin() {
+    var m = /(?:^|; )psthc_connecte=([^;]*)/.exec(document.cookie);
+    return m ? m[1] : null;
+  }
+
+  function lire() {
+    var s = stockage(), e = null;
+    try { e = s ? JSON.parse(s.getItem(CLE) || 'null') : null; } catch (x) { e = null; }
+    if (!e || !e.connecte || !e.membre || typeof e.membre.pseudo !== 'string' || e.temoin !== temoin() || temoin() === null) { return null; }
+    return e;
+  }
+
+  function possede(roles, liste) {
+    return (liste || '').split(' ').some(function (r) { return r !== '' && roles.indexOf(r) !== -1; });
+  }
+
+  function appliquer(moi) {
+    var compteurs = {
+      messages: (moi.compteurs && moi.compteurs.messagesPrivesNonLus) || 0,
+      notifications: (moi.compteurs && moi.compteurs.notificationsNonLues) || 0
+    };
+    var roles = moi.roles || [], liens = moi.liens || {};
+
+    racine.classList.add('connecte');
+    cibles('anonyme').forEach(function (e) { e.hidden = true; });
+    cibles('membre').forEach(function (e) { e.hidden = false; });
+    cibles('pseudo').forEach(function (e) { e.textContent = moi.membre.pseudo; });
+    cibles('avatar').forEach(function (e) {
+      e.alt = moi.membre.pseudo;
+      if (sur(moi.membre.avatar)) { e.src = moi.membre.avatar; }
+    });
+    cibles('lien').forEach(function (e) {
+      var url = liens[e.getAttribute('data-lien')];
+      if (sur(url)) { e.href = url; } else if (e.hasAttribute('data-optionnel')) { e.hidden = true; }
+    });
+    cibles('compteur').forEach(function (e) {
+      var n = compteurs[e.getAttribute('data-compteur')] || 0;
+      e.textContent = String(n);
+      e.hidden = n <= 0;
+    });
+    cibles('compteurLien').forEach(function (e) {
+      e.style.color = (compteurs[e.getAttribute('data-compteur')] || 0) > 0 ? '#fd003c' : '';
+    });
+    cibles('droit').forEach(function (e) {
+      e.hidden = e.hasAttribute('data-roles') ? !possede(roles, e.getAttribute('data-roles')) : possede(roles, e.getAttribute('data-sauf'));
+    });
+    hydrate = true;
+  }
+
+  function reinitialiser() {
+    racine.classList.remove('connecte');
+    cibles('anonyme').forEach(function (e) { e.hidden = false; });
+    cibles('membre').forEach(function (e) { e.hidden = true; });
+    hydrate = false;
+  }
+
+  function memoriser(moi) {
+    var s = stockage(), liens = {}, cle;
+    if (temoin() === null) { return; }
+    if (!s) { return; }
+    for (cle in moi.liens || {}) { if (cle !== 'deconnexion') { liens[cle] = moi.liens[cle]; } }
+    try {
+      s.setItem(CLE, JSON.stringify({ connecte: true, t: Date.now(), temoin: temoin(), membre: moi.membre, compteurs: moi.compteurs, roles: moi.roles, liens: liens }));
+    } catch (e) { /* stockage plein ou refusé : pas de cache */ }
+  }
+
+  function oublier() {
+    var s = stockage();
+    if (s) { s.removeItem(CLE); }
+  }
+
+  /* Compteur mis à jour hors /api/me (ouverture du menu des notifications) : pastilles et cache */
+  function compteur(nom, nombre) {
+    var e = lire(), cle = nom === 'messages' ? 'messagesPrivesNonLus' : 'notificationsNonLues';
+    cibles('compteur').forEach(function (p) {
+      if (p.getAttribute('data-compteur') === nom) { p.textContent = String(nombre); p.hidden = nombre <= 0; }
+    });
+    cibles('compteurLien').forEach(function (a) {
+      if (a.getAttribute('data-compteur') === nom) { a.style.color = nombre > 0 ? '#fd003c' : ''; }
+    });
+    if (e) {
+      e.compteurs = e.compteurs || {};
+      e.compteurs[cle] = nombre;
+      try { stockage().setItem(CLE, JSON.stringify(e)); } catch (x) { /* pas de cache */ }
+    }
+  }
+
+  /* Réponse gardée de moins de `duree` ms, ou null */
+  function frais(duree) {
+    var e = lire();
+    return e && typeof e.t === 'number' && Date.now() - e.t < duree ? e : null;
+  }
+
+  if (racine.classList.contains('connecte')) {
+    var depart = lire();
+    if (depart) { appliquer(depart); } else { oublier(); }
+  }
+
+  // Clic sur « Me déconnecter » : le cache du membre est vidé avant que le forum ne détruise la session
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('[data-lien="deconnexion"]')) { oublier(); }
+  });
+
+  return {
+    appliquer: appliquer, reinitialiser: reinitialiser, memoriser: memoriser, oublier: oublier, compteur: compteur,
+    frais: frais, temoin: temoin, DUREE_CACHE: DUREE_CACHE, hydrate: function () { return hydrate; }
+  };
+})(document);
+</script>
+
+<main class="content">
+<div data-controller="fiche-jeu" data-action="moi:charge@window->fiche-jeu#charge moi:echec@window->fiche-jeu#echec" data-fiche-jeu-jeu-value="28915" data-fiche-jeu-total-value="6">
+<div id="game-header-1" data-id="28915">    <div class="game-picture-container game-picture-floue" style="--image-floue: url('https://img1.psthc.fr/29428/dlc1_6ae202545b02b.PNG')"></div>
+    <div class="game-center">
+        <h1>Astro Bot • DLC 1 : Circuit Stellaire</h1>
+        <div class="jeu-pf-ligne"><div class="jeu-pf jeu-pf-ps5">ps5</div><div class="jeu-pf psextra" title="Jeu PS Plus Extra">Extra</div> <div class="jeu-pf dlc">DLC</div></div>
+        <div class="game-trophies">
+            <div class="platine">1</div>            <div class="gold">2</div>
+            <div class="silver">19</div>
+            <div class="bronze">41</div>
+            <div class="clearer"></div>
+        </div>
+    </div>
+    <div id="game-notes">
+        <div class="test-note">
+            -
+        </div>
+        <div class="guide-note">4</div>
+    </div>
+    <div class="clearer"></div>
+</div>
+
+<div id="game-header-2" class="list-content retractible-content open">
+    <h2>Infos complémentaires</h2>
+    <div class="retractible-btn">
+        <span class="open">+</span>
+        <span class="closed">-</span>
+    </div>
+
+    <div class="left">
+        Date de sortie : 06/09/2024<br>
+        Genre : Plates-formes<br>
+        Région : FRANCE<br><br>
+        9923 joueurs possèdent ce jeu
+        <div id="game-total-trophies">63 trophées au total</div>
+        <div id="game-total-online">0 trophée online</div>
+        <div id="game-total-hidden">9 trophées cachés</div>
+        <div id="game-total-dlc">4 DLC's</div>    </div>
+    <div class="right">
+        <div id="amazon-links">
+            <iframe src="/embed/amazon?asin=B0D63Y2QW4&amp;game=28915" title="Carte Amazon" class="carte-amazon"></iframe>            <iframe src="/embed/amazon?asin=B00OQSZG6U&amp;col=1&amp;game=28915" title="Carte Amazon édition collector" class="carte-amazon"></iframe>        </div>
+    </div>
+    <div class="center">
+                <p>Platiné par : 7160 joueurs (72 %)</p>
+        <div class="game-completion">
+            <div class="game-completion-progression green" style="width: 72%;"></div>
+        </div>
+                <div class="game-completion">
+            <div class="game-completion-progression blue" style="width: 27%;"></div>
+        </div>
+        <p>100% par : 2658 joueurs (27 %)</p>        <div id="game-header-notes">
+            <div class="note_block" id="note_block_1" title="Connectez vous pour voter" data-toggle="tooltip" data-fiche-jeu-target="bloc" data-numero="1">
+                <div class="note1" data-average="4.8" data-id="128915" data-disabled="true" data-fiche-jeu-target="note"></div>Note des joueurs :<br> 4.8/5 - 137 notes<span class="note-retour" data-fiche-jeu-target="retour" role="status"></span>
+            </div>
+            <div class="note_block" id="note_block_2" title="Connectez vous pour voter" data-toggle="tooltip" data-fiche-jeu-target="bloc" data-numero="2">
+                <div class="note2" data-average="4.8" data-id="228915" data-disabled="true" data-fiche-jeu-target="note"></div>Note des platineurs :<br> 4.8/5 - 123 notes<span class="note-retour" data-fiche-jeu-target="retour" role="status"></span>
+            </div>
+            <div class="clearer"></div>
+        </div>
+    </div>
+    <div class="clearer"></div>
+</div>
+<div id="game-guide-container" class="game-tab-container selected">
+<div id="tab-bar">
+    <a href="/games/astro-bot-ps5/trophies" class="tab-bar-item">Trophées</a>
+    <a href="/games/astro-bot-ps5/guide" class="tab-bar-item">Guide Jeu</a>    <div class="btn-group tab-bar-item active">
+        <a role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Guide DLC</a>
+        <div class="dropdown-menu dropdown-menu-right">
+            <a class="dropdown-item" href="/games/astro-bot-ps5/guide/dlc/1">Circuit Stellaire</a>
+            <a class="dropdown-item" href="/games/astro-bot-ps5/guide/dlc/2">Festival Hivernal</a>
+            <a class="dropdown-item" href="/games/astro-bot-ps5/guide/dlc/3">Néant Malveillant</a>
+            <a class="dropdown-item" href="/games/astro-bot-ps5/guide/dlc/4">Néant Malveillant 2</a>
+        </div>
+    </div>
+    <a href="/games/astro-bot-ps5/test" class="tab-bar-item">Test</a>
+    <a href="/games/astro-bot-ps5/club" class="tab-bar-item">Club de joueurs</a>
+    <a href="/games/astro-bot-ps5/sessions" class="tab-bar-item">Sessions</a>
+<a href="/astro-bot-ps5/" class="tab-bar-item">Forums</a>    <div class="clearer"></div>
+</div>
+
+    <div class="list-content">
+        <p id="redacted-by">
+            Rédigé par <a href="/members/elite-man"><strong>Elite-man</strong></a> le 05/01/2025 • Dernière modification le 05/01/2025
+        </p>
+        <div id="game-guide" data-controller="visionneuse" data-visionneuse-sections-value=".guide_line, #guide-introduction, #guide-ldc, #guide-thanks">
+
+            <div id="guide-informations">
+                <strong>Temps nécessaire pour obtenir tous les trophées :</strong> 15 minutes<br>
+                <strong>Difficulté des trophées :</strong> 3/10<br>
+                <strong>Nombre minimum de parties :</strong> 1<br>
+                <strong>Nombre de trophées pouvant être manqués :</strong> 0<br>
+                <strong>Nombre de trophées online :</strong> 0<br>
+                <strong>Version du jeu :</strong> 1.011.000
+            </div>
+
+            <div class="guide-section-title">Introduction</div>
+
+            <div id="guide-introduction"><div style="text-align:center"><img src="https://static.psthc.fr/imagesguides/Astrobot/banguidedlc01.jpg" class="postimage" alt="Image" loading="lazy"></div>
+
+</div>
+
+            <div class="guide-section-title">Ligne de conduite</div>
+
+            <div id="guide-ldc"><div style="text-align:justify"><div style="text-align:center"><img src="https://static.psthc.fr/imagesguides/Astrobot/guidetitle01.png" class="postimage" alt="Image" loading="lazy"></div>
+
+<br>
+Pour commencer, <span style="color:#00BF00"><strong class="text-strong">aucun trophée ne peut être manqué</strong></span> dans la mesure où vous pouvez recommencer les différents niveaux autant de fois que nécessaire.<br>
+<br>
+<strong class="text-strong">Notez par ailleurs que ce DLC est offert généreusement à tous les possesseurs du jeu.</strong><br>
+<br>
+<span style="color:#CC0000"><strong class="text-strong">Attention cependant, car pour accéder à ce DLC gratuit, il vous faudra préalablement battre le boss final de l'aventure principale.</strong></span><br>
+<br>
+Le principe de ce DLC est de terminer ses 5 parcours dans un temps imparti, afin de sauver les 10 bots de ce nouveau contenu. Dans chaque parcours, vous devrez faire la course contre deux oiseaux, <strong class="text-strong"><span style="color:#00BFFF">un bleu</span></strong> et <strong class="text-strong"><span style="color:#CC0000">un rouge</span></strong>. En battant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, le plus lent, vous obtiendrez un seul bot, mais en battant <strong class="text-strong"><span style="color:#CC0000">l'oiseau rouge</span></strong>, beaucoup plus rapide, vous obtiendrez le deuxième et dernier bot du niveau.<br>
+<br>
+Chaque niveau vous attribuera d'un gadget différent, qu'il faudra maitriser à 100% pour espérer aller au bout du parcours avec le meilleur temps possible.<br>
+<br>
+Vous terminerez ce DLC dans les 15 minutes étant donné que chaque parcours durera moins d'une minute, vous laissant quand même quelques essais pour obtenir le meilleur temps.<br>
+<br>
+Au niveau difficulté, ces parcours seront accessibles à tout le monde et bien moins compliqués que certaines épreuves du jeu principal. La seule différence dans ce DLC est qu'il faudra <strong class="text-strong">terminer chaque niveau sans mourir et avec le meilleur temps</strong>.<br>
+<br>
+
+<div style="text-align:center"><img src="https://static.psthc.fr/imagesguides/Astrobot/guidetitledlc01.png" class="postimage" alt="Image" loading="lazy"></div>
+
+<br>
+En terminant les cinq parcours du DLC avec le temps intermédiaire, c'est-à-dire en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, vous obtiendrez les trophées suivants :<br>
+<br>
+
+<div style="text-align:center"><table class="bb-tableau"><tr><td><img class="smilies" src="/images/smilies/trophy_bronze-full.png" width="18" height="18" alt="(Bronze)" title="Bronze"> <strong class="text-strong"><a href="#trophee45" style="display:inline"><span style="color:#D9D957">Sauvetage célère</span></a></strong></td><td><img class="smilies" src="/images/smilies/trophy_bronze-full.png" width="18" height="18" alt="(Bronze)" title="Bronze"> <strong class="text-strong"><a href="#trophee46" style="display:inline"><span style="color:#D9D957">Sauvetage glacial</span></a></strong></td><td><img class="smilies" src="/images/smilies/trophy_bronze-full.png" width="18" height="18" alt="(Bronze)" title="Bronze"> <strong class="text-strong"><a href="#trophee47" style="display:inline"><span style="color:#D9D957">Sauvetage pêchu</span></a></strong></td></tr><tr><td><img class="smilies" src="/images/smilies/trophy_bronze-full.png" width="18" height="18" alt="(Bronze)" title="Bronze"> <strong class="text-strong"><a href="#trophee48" style="display:inline"><span style="color:#D9D957">Sauvetage venteux</span></a></strong></td><td></td><td><img class="smilies" src="/images/smilies/trophy_bronze-full.png" width="18" height="18" alt="(Bronze)" title="Bronze"> <strong class="text-strong"><a href="#trophee49" style="display:inline"><span style="color:#D9D957">Sauvetage flamboyant</span></a></strong></td></tr></table></div>
+
+<br>
+Si ce n'est pas déjà le cas, refaites les niveaux afin de battre <strong class="text-strong"><span style="color:#CC0000">les oiseaux rouges</span></strong>, représentant les meilleurs temps des parcours, dans le but de débloquer les tous derniers bots. <img class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong>.</div></div>
+
+            <div id="guide-filters" class="list-content filter-container">
+                <h2>Filtrer</h2>
+<div class="btn-group" id="filter5">
+                    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Trophées cachés (<span class="button-details">Afficher</span>)
+                    </button>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; show_masked()" data-cf-modified-62b07a9ad0119b17c813095d-="">Afficher</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; hide_masked()" data-cf-modified-62b07a9ad0119b17c813095d-="">Masquer</a>
+                    </div>
+                </div>
+
+                <div class="btn-group" id="filter6">
+                    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Trophées obtenus (<span class="button-details">Tout afficher</span>)
+                    </button>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; show_all()" data-cf-modified-62b07a9ad0119b17c813095d-="">Tout afficher (<span data-fiche-jeu-target="total"></span>)</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; show_obtained()" data-cf-modified-62b07a9ad0119b17c813095d-="">Afficher mes trophées obtenus (<span data-fiche-jeu-target="obtenus"></span>)</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; show_missed()" data-cf-modified-62b07a9ad0119b17c813095d-="">Afficher mes trophées manquants (<span data-fiche-jeu-target="manquants"></span>)</a>
+                    </div>
+                </div>
+
+                <div class="btn-group" id="filter3">
+                    <button type="button" class="btn dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Ordre (<span class="button-details">Tri Console</span>)
+                    </button>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; order_by_xmb()" data-cf-modified-62b07a9ad0119b17c813095d-="">Tri Console</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; order_by_type()" data-cf-modified-62b07a9ad0119b17c813095d-="">Tri Rang</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; order_by_alpha()" data-cf-modified-62b07a9ad0119b17c813095d-="">Tri Alphabétique</a>
+                        <a class="dropdown-item" onclick="if (!window.__cfRLUnblockHandlers) return false; order_by_obtained()" data-cf-modified-62b07a9ad0119b17c813095d-="">Tri Date d'obtention</a>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="guide-main-content" class="guide-main-content">
+                <div class="guide_line" data-niveau="argent" data-niveauchiff="1" id="trophee44" data-numero="44" data-idxmb="44" data-dlc="1" data-masked="0" data-name="Sitôt perdus, sitôt retrouvés" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sitot-perdus-sitot-retrouves">
+                            <img src="https://img1.psthc.fr/thumbs/29428/44_67111c61df93a-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/44_67111c61df93a-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/44_67111c61df93a-240x240.webp 2x" loading="lazy" alt="Trophée Sitôt perdus, sitôt retrouvés" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-silver-trophy-medium.png" width="17" height="17" alt="Trophée Argent" title="Trophée Argent">
+                            <a href="/games/astro-bot-ps5/trophies/sitot-perdus-sitot-retrouves">Sitôt perdus, sitôt retrouvés</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé tous les Bots du Circuit Stellaire.
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Ce DLC, nommé <strong class="text-strong">circuit stellaire</strong>, contiendra 5 parcours mettant en avant chaque gadget du jeu. La particularité de ces derniers et qu'ils vous demanderont de battre le meilleur temps afin d'obtenir les deux bots de chacun de ces niveaux. <br>
+<br>
+Pour battre le meilleur temps, vous ne devrez pas suivre forcément le chemin conventionnel et essayez de <strong class="text-strong">couper en planant au-dessus du vide</strong>. Utilisez les gadgets à votre avantage pour aller plus haut ou plus loin qu'un simple saut. La seule difficulté réside dans l'utilisation des <span style="color:#E5E573"><strong class="text-strong">mains de singe</strong></span> qui vous demanderont un peu plus d'activité physique que les 4 autres. Voici ci-dessous les différents temps à battre pour obtenir les deux bots :<br>
+<br>
+
+<table class="bb-tableau"><tr><td><div style="text-align:center"><strong class="text-strong">Nom du parcours</strong></div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#00BFFF">Temps oiseau bleu</span></strong></div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#CC0000">Temps oiseau rouge</span></strong></div></td><td><div style="text-align:center"><span style="color:#E5E573"><strong class="text-strong">Gadgets</strong></span></div></td></tr>
+
+<tr><td><div style="text-align:center"><strong class="text-strong">Travaux Turbo</strong></div></td><td><div style="text-align:center">- de 60 secondes</div></td><td><div style="text-align:center">- de 45 secondes</div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#E5E573">Fusée pitbull</span></strong></div></td></tr><tr><td><div style="text-align:center"><strong class="text-strong">Glissade glaciale</strong></div></td><td><div style="text-align:center">- de 60 secondes</div></td><td><div style="text-align:center">- de 50 secondes</div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#E5E573">Éléphant aspirateur</span></strong></div></td></tr><tr><td><div style="text-align:center"><strong class="text-strong">Saut de printemps</strong></div></td><td><div style="text-align:center">- de 60 secondes</div></td><td><div style="text-align:center">- de 55 secondes</div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#E5E573">Gants grenouilles</span></strong></div></td></tr><tr><td><div style="text-align:center"><strong class="text-strong">Gonflé à bloc !</strong></div></td><td><div style="text-align:center">- de 55 secondes </div></td><td><div style="text-align:center">- de 40 secondes</div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#E5E573">Gonfleur poulpe</span></strong></div></td></tr><tr><td><div style="text-align:center"><strong class="text-strong">Montée du mercure</strong></div></td><td><div style="text-align:center">- de 70 secondes</div></td><td><div style="text-align:center">- de 65 secondes</div></td><td><div style="text-align:center"><strong class="text-strong"><span style="color:#E5E573">Mains de singes</span></strong></div></td></tr></table>
+
+<br>
+Aidez-vous de la vidéo ci-dessous pour battre les meilleurs temps, sans trop de prise de risque :<br>
+<br>
+
+<div style="text-align:center"><div class="youtube-container"><div class="youtube" data-embed="NWlI2TzXzX8"><div class="play-button"></div><img loading="lazy" alt="Vidéo" src="https://img.youtube.com/vi/NWlI2TzXzX8/hqdefault.jpg"></div></div></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide_line" data-niveau="bronze" data-niveauchiff="0" id="trophee45" data-numero="45" data-idxmb="45" data-dlc="1" data-masked="0" data-name="Sauvetage célère" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sauvetage-celere">
+                            <img src="https://img1.psthc.fr/thumbs/29428/45_67111c6245871-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/45_67111c6245871-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/45_67111c6245871-240x240.webp 2x" loading="lazy" alt="Trophée Sauvetage célère" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" width="17" height="17" alt="Trophée Bronze" title="Trophée Bronze">
+                            <a href="/games/astro-bot-ps5/trophies/sauvetage-celere">Sauvetage célère</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé un Bot dans Travaux Turbo.
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Pour obtenir ce trophée, vous devrez terminer ce parcours en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, c'est-à-dire <strong class="text-strong">en moins d'une minute</strong>. Je vous invite à vous rendre sous le trophée <img loading="lazy" class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong> pour plus d'informations.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide_line" data-niveau="bronze" data-niveauchiff="0" id="trophee46" data-numero="46" data-idxmb="46" data-dlc="1" data-masked="0" data-name="Sauvetage glacial" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sauvetage-glacial">
+                            <img src="https://img1.psthc.fr/thumbs/29428/46_67111c62744ed-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/46_67111c62744ed-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/46_67111c62744ed-240x240.webp 2x" loading="lazy" alt="Trophée Sauvetage glacial" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" width="17" height="17" alt="Trophée Bronze" title="Trophée Bronze">
+                            <a href="/games/astro-bot-ps5/trophies/sauvetage-glacial">Sauvetage glacial</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé un Bot dans Glissade Glaciale.
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Pour obtenir ce trophée, vous devrez terminer ce parcours en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, c'est-à-dire <strong class="text-strong">en moins d'une minute</strong>. Je vous invite à vous rendre sous le trophée <img loading="lazy" class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong> pour plus d'informations.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide_line" data-niveau="bronze" data-niveauchiff="0" id="trophee47" data-numero="47" data-idxmb="47" data-dlc="1" data-masked="0" data-name="Sauvetage pêchu" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sauvetage-pechu">
+                            <img src="https://img1.psthc.fr/thumbs/29428/47_67111c62ac593-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/47_67111c62ac593-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/47_67111c62ac593-240x240.webp 2x" loading="lazy" alt="Trophée Sauvetage pêchu" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" width="17" height="17" alt="Trophée Bronze" title="Trophée Bronze">
+                            <a href="/games/astro-bot-ps5/trophies/sauvetage-pechu">Sauvetage pêchu</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé un Bot dans Saut de Printemps.
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Pour obtenir ce trophée, vous devrez terminer ce parcours en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, c'est-à-dire <strong class="text-strong">en moins d'une minute</strong>. Je vous invite à vous rendre sous le trophée <img loading="lazy" class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong> pour plus d'informations.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide_line" data-niveau="bronze" data-niveauchiff="0" id="trophee48" data-numero="48" data-idxmb="48" data-dlc="1" data-masked="0" data-name="Sauvetage venteux" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sauvetage-venteux">
+                            <img src="https://img1.psthc.fr/thumbs/29428/48_67111c62e8128-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/48_67111c62e8128-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/48_67111c62e8128-240x240.webp 2x" loading="lazy" alt="Trophée Sauvetage venteux" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" width="17" height="17" alt="Trophée Bronze" title="Trophée Bronze">
+                            <a href="/games/astro-bot-ps5/trophies/sauvetage-venteux">Sauvetage venteux</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé un Bot dans Gonflé à bloc !
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Pour obtenir ce trophée, vous devrez terminer ce parcours en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, c'est-à-dire <strong class="text-strong">en moins de 55 secondes</strong>. Je vous invite à vous rendre sous le trophée <img loading="lazy" class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong> pour plus d'informations.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide_line" data-niveau="bronze" data-niveauchiff="0" id="trophee49" data-numero="49" data-idxmb="49" data-dlc="1" data-masked="0" data-name="Sauvetage flamboyant" data-obtained="" data-obtained_date="" data-fiche-jeu-target="ligne">
+                    <div class="guide_line_trophy">
+                        <a href="/games/astro-bot-ps5/trophies/sauvetage-flamboyant">
+                            <img src="https://img1.psthc.fr/thumbs/29428/49_67111c63280bb-100x100.webp" srcset="https://img1.psthc.fr/thumbs/29428/49_67111c63280bb-100x100.webp 1x, https://img1.psthc.fr/thumbs/29428/49_67111c63280bb-240x240.webp 2x" loading="lazy" alt="Trophée Sauvetage flamboyant" class="trophy-image guide" width="100">
+                        </a>
+                    </div>
+                    <div class="guide_trophy">
+                        <div class="corner-hide-line">x</div>
+                        <h3 class="h4">
+                            <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" width="17" height="17" alt="Trophée Bronze" title="Trophée Bronze">
+                            <a href="/games/astro-bot-ps5/trophies/sauvetage-flamboyant">Sauvetage flamboyant</a>
+                        </h3>
+                        <p class="guide_trophy_description">
+                            Vous avez sauvé un Bot dans Montée du Mercure.
+                        </p>
+                        <div class="guide_trophy_guide">
+                            <div style="text-align:justify">Pour obtenir ce trophée, vous devrez terminer ce parcours en arrivant avant <strong class="text-strong"><span style="color:#00BFFF">l'oiseau bleu</span></strong>, c'est-à-dire <strong class="text-strong">en moins de 70 secondes</strong>. Je vous invite à vous rendre sous le trophée <img loading="lazy" class="smilies" src="/images/smilies/trophy_silver-full.png" width="18" height="18" alt="(Argent)" title="Argent"> <strong class="text-strong"><a href="#trophee44" style="display:inline"><span style="color:#D9D957">Sitôt perdus, sitôt retrouvés</span></a></strong> pour plus d'informations.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-section-title" id="guide-remerciements">Remerciements</div>
+
+            <div id="guide-thanks">Merci à <span style="color:#8080FF"><strong class="text-strong">Victordu80 </strong></span>pour la gestion du guide et à <span style="color:#17E5E5"><strong class="text-strong">Cheerotonine </strong></span>pour la bannière et les titres.</div>
+        </div>
+    </div>
+
+    <a class="redactor-box" href="/members/elite-man">
+        <div class="redactor-fond" style="background-image: url('https://static.psthc.fr/thc-trophycard/Profile_header/K/Kingdom%20Hearts.png');"></div>
+        <div class="left">
+            <div class="redactor-avatar" style="background-image: url('/download/file.php?avatar=19519_1701684261.png');"></div>
+            <h3>Elite-man <span>(Elite-man)</span></h3>
+            <div class="clearer"></div>
+        </div>
+        <div class="right">
+            <div class="player-trophy-count platine">
+                <div class="player-trophy-count-img"></div>
+                <div class="player-trophy-count-number">335</div>
+            </div>
+            <div class="player-trophy-count gold">
+                <div class="player-trophy-count-img"></div>
+                <div class="player-trophy-count-number">1691</div>
+            </div>
+            <div class="player-trophy-count silver">
+                <div class="player-trophy-count-img"></div>
+                <div class="player-trophy-count-number">4470</div>
+            </div>
+            <div class="player-trophy-count bronze">
+                <div class="player-trophy-count-img"></div>
+                <div class="player-trophy-count-number">13753</div>
+            </div>
+        </div>
+        <div class="clearer"></div>
+    </a>
+
+
+<link rel="stylesheet" href="/sf/assets/styles/acces_rapide-308koeC.css">
+<div class="acces-rapide" data-controller="acces-rapide" data-action="keydown.esc@window->acces-rapide#fermer">
+    <button type="button" class="acces-rapide-bouton" aria-controls="acces-rapide-panneau" aria-expanded="false" data-acces-rapide-target="bouton" data-action="acces-rapide#basculer">
+        <span class="fas fa-list-ul" aria-hidden="true"></span>
+        <span class="acces-rapide-bouton-texte">Accès rapide</span>
+    </button>
+    <div class="acces-rapide-voile" data-action="click->acces-rapide#fermer"></div>
+    <aside class="acces-rapide-panneau" id="acces-rapide-panneau" aria-label="Accès rapide" data-acces-rapide-target="panneau" inert>
+        <div class="acces-rapide-entete">
+            <span class="acces-rapide-entete-icone fas fa-list-ul" aria-hidden="true"></span>
+            <span class="acces-rapide-titre">Accès rapide</span>
+            <button type="button" class="acces-rapide-fermer" aria-label="Fermer" data-action="acces-rapide#fermer"><span class="fas fa-times" aria-hidden="true"></span></button>
+        </div>
+        <div class="acces-rapide-contenu" data-acces-rapide-target="contenu" data-action="click->acces-rapide#choisir">
+            <a class="fast-travel-link" data-rel="guide-introduction"><span class="acces-rapide-libelle">Introduction</span></a>
+            <a class="fast-travel-link" data-rel="guide-ldc"><span class="acces-rapide-libelle">Ligne de conduite</span></a>
+            <div id="fast-travel-trophies">
+                <a class="fast-travel-link" data-rel="trophee44" data-niveau="argent" data-niveauchiff="1" data-idxmb="44" data-dlc="1" data-masked="0" data-name="Sitôt perdus, sitôt retrouvés" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-silver-trophy-medium.png" alt="Trophée Argent" width="32" height="32" title="Trophée Argent" loading="lazy">
+                    <span class="acces-rapide-libelle">Sitôt perdus, sitôt retrouvés</span>
+                </a>
+                <a class="fast-travel-link" data-rel="trophee45" data-niveau="bronze" data-niveauchiff="0" data-idxmb="45" data-dlc="1" data-masked="0" data-name="Sauvetage célère" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" alt="Trophée Bronze" width="32" height="32" title="Trophée Bronze" loading="lazy">
+                    <span class="acces-rapide-libelle">Sauvetage célère</span>
+                </a>
+                <a class="fast-travel-link" data-rel="trophee46" data-niveau="bronze" data-niveauchiff="0" data-idxmb="46" data-dlc="1" data-masked="0" data-name="Sauvetage glacial" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" alt="Trophée Bronze" width="32" height="32" title="Trophée Bronze" loading="lazy">
+                    <span class="acces-rapide-libelle">Sauvetage glacial</span>
+                </a>
+                <a class="fast-travel-link" data-rel="trophee47" data-niveau="bronze" data-niveauchiff="0" data-idxmb="47" data-dlc="1" data-masked="0" data-name="Sauvetage pêchu" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" alt="Trophée Bronze" width="32" height="32" title="Trophée Bronze" loading="lazy">
+                    <span class="acces-rapide-libelle">Sauvetage pêchu</span>
+                </a>
+                <a class="fast-travel-link" data-rel="trophee48" data-niveau="bronze" data-niveauchiff="0" data-idxmb="48" data-dlc="1" data-masked="0" data-name="Sauvetage venteux" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" alt="Trophée Bronze" width="32" height="32" title="Trophée Bronze" loading="lazy">
+                    <span class="acces-rapide-libelle">Sauvetage venteux</span>
+                </a>
+                <a class="fast-travel-link" data-rel="trophee49" data-niveau="bronze" data-niveauchiff="0" data-idxmb="49" data-dlc="1" data-masked="0" data-name="Sauvetage flamboyant" data-obtained="" data-obtained_date="" data-fiche-jeu-target="lien">
+                    <img src="https://static.psthc.fr/trophees_ps5/2020-bronze-trophy-medium.png" alt="Trophée Bronze" width="32" height="32" title="Trophée Bronze" loading="lazy">
+                    <span class="acces-rapide-libelle">Sauvetage flamboyant</span>
+                </a>
+            </div>
+            <a class="fast-travel-link" data-rel="guide-remerciements"><span class="acces-rapide-libelle">Remerciements</span></a>
+        </div>
+    </aside>
+</div>
+</div>
+</div>
+<div class="clearer"></div>
+</main>
+<script data-cfasync="false" src="/assets/javascript/jquery-3.7.1.min.js?assets_version=153"></script>
+<script src="/assets/javascript/core.js?assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/bbcode.js?v=6&amp;assets_version=153" defer type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script type="62b07a9ad0119b17c813095d-text/javascript">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T5HJ4V8');</script>
+<script async src="https://do69ll745l27z.cloudfront.net/scripts/master/psthc.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/jquery.datetimepicker.full.min.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/jquery.rollingslider.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/menus.js?v=8&amp;assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/scripts.js?v=35&amp;assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/prosilver/template/forum_fn.js?assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/prosilver/template/ajax.js?assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/js/verre.js?v=21&amp;assets_version=153" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/styles/styleTHCv4/theme/jRating/jRating.jquery.js" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+
+<script src="https://s7.addthis.com/js/300/addthis_widget.js#pubid=ra-5c9a8f02a564fad2" type="62b07a9ad0119b17c813095d-text/javascript"></script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="62b07a9ad0119b17c813095d-|49" defer></script><script>window.__CF$cv$params={r:'a727ca46af99713d',t:'MTc5ODcwNDQ0MQ==',u:'01a2cb23a8a4733b9a108d55a265c825',ut:'Cp1Yz981zDyt2cbsrZE5k2_E2SDMFHAYl89mAzUcKfGY_th0RtAIskNS946Bh6xlbzmsSi0tvrPrXxxtfksF9VhXyReTupOk2RQ6bxlZ2enm0qZka4QucIJuVT2HNmgSi6yvXMTcSOZYKHSowsFfaaz5GAxrTvqMEMresqL5CM_GRTaEZax5mZ_FXgE3L0LL',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a727ca46af99713d',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+</html>

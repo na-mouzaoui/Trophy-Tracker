@@ -1164,6 +1164,10 @@ class _GuideSolutionState extends ConsumerState<_GuideSolution> {
   Future<String> _startTranslation() {
     final source = widget.entry.solution;
     if (source.trim().isEmpty) return Future.value('');
+    // Les solutions PSTHC sont déjà en français.
+    if (widget.guide.guide.source == GuideSource.psthc) {
+      return Future.value(source);
+    }
     return ref
         .read(translationServiceProvider)
         .translate(

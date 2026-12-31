@@ -1,4 +1,15 @@
-/// Solution d'un trophée extraite d'un guide PowerPyx.
+/// Source des solutions de trophées, choisie par l'utilisateur.
+enum GuideSource {
+  powerPyx('PowerPyx', 'Anglais, traduit en français sur l’appareil'),
+  psthc('PSTHC', 'Français');
+
+  const GuideSource(this.label, this.description);
+
+  final String label;
+  final String description;
+}
+
+/// Solution d'un trophée extraite d'un guide.
 class GuideEntry {
   const GuideEntry({
     required this.name,
@@ -38,9 +49,10 @@ class GuideEntry {
   };
 }
 
-/// Guide d'un jeu analysé depuis l'API WordPress de PowerPyx.
+/// Guide d'un jeu analysé depuis une source de solutions.
 class ParsedGuide {
   const ParsedGuide({
+    this.source = GuideSource.powerPyx,
     required this.slug,
     required this.title,
     required this.url,
@@ -48,7 +60,12 @@ class ParsedGuide {
   });
 
   factory ParsedGuide.fromJson(Map<String, dynamic> json) {
+    final sourceName = '${json['source'] ?? GuideSource.powerPyx.name}';
     return ParsedGuide(
+      source: GuideSource.values.firstWhere(
+        (source) => source.name == sourceName,
+        orElse: () => GuideSource.powerPyx,
+      ),
       slug: '${json['slug'] ?? ''}',
       title: '${json['title'] ?? ''}',
       url: '${json['url'] ?? ''}',
@@ -59,12 +76,14 @@ class ParsedGuide {
     );
   }
 
+  final GuideSource source;
   final String slug;
   final String title;
   final String url;
   final List<GuideEntry> entries;
 
   Map<String, dynamic> toJson() => {
+    'source': source.name,
     'slug': slug,
     'title': title,
     'url': url,

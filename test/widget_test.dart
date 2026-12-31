@@ -11,6 +11,8 @@ import 'package:trophy_tracker/features/guides/application/guide_service.dart';
 import 'package:trophy_tracker/features/guides/application/translation_service.dart';
 import 'package:trophy_tracker/features/library/application/library_providers.dart';
 import 'package:trophy_tracker/features/library/data/library_repository.dart';
+import 'package:trophy_tracker/features/settings/application/settings_providers.dart';
+import 'package:trophy_tracker/features/settings/data/settings_repository.dart';
 
 LibraryGame _demoEntry() {
   return LibraryGame(
@@ -186,16 +188,32 @@ class _FakeTranslationService implements TranslationService {
   }
 }
 
+class _FakeSettingsRepository implements SettingsRepository {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> get(String key) async => values[key];
+
+  @override
+  Future<void> set(String key, String value) async {
+    values[key] = value;
+  }
+}
+
 Future<void> _pumpApp(
   WidgetTester tester,
   _FakeRepository repository, {
   TranslationService? translationService,
+  SettingsRepository? settingsRepository,
   List<Override> extraOverrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         libraryRepositoryProvider.overrideWithValue(repository),
+        settingsRepositoryProvider.overrideWithValue(
+          settingsRepository ?? _FakeSettingsRepository(),
+        ),
         translationServiceProvider.overrideWithValue(
           translationService ?? _FakeTranslationService(),
         ),
@@ -330,22 +348,28 @@ void main() {
     expect(find.text('Aucun jeu'), findsOneWidget);
   });
 
-  MatchedGuide demoGuide() {
-    const entry = GuideEntry(
+  MatchedGuide demoGuide({
+    GuideSource source = GuideSource.powerPyx,
+    String solution = 'Solution de test pour le premier trophée.',
+  }) {
+    final entry = GuideEntry(
       name: 'Premier pas',
       description: '',
       type: 'bronze',
-      solution: 'Solution de test pour le premier trophée.',
-      videoIds: [],
+      solution: solution,
+      videoIds: const [],
     );
     return MatchedGuide(
-      guide: const ParsedGuide(
+      guide: ParsedGuide(
+        source: source,
         slug: 'demo',
         title: 'Guide de démo',
-        url: 'https://www.powerpyx.com/demo/',
+        url: source == GuideSource.psthc
+            ? 'https://www.psthc.fr/games/demo/guide'
+            : 'https://www.powerpyx.com/demo/',
         entries: [entry],
       ),
-      byTrophyId: const {'1': entry},
+      byTrophyId: {'1': entry},
     );
   }
 
@@ -401,5 +425,53 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Réessayer la traduction'), findsOneWidget);
+  });
+
+  testWidgets('une solution PSTHC française s’affiche sans traduction', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      _FakeRepository([_demoEntry()]),
+      translationService: _FakeTranslationService(fail: true),
+      extraOverrides: [
+        guideServiceProvider.overrideWithValue(
+          _FakeGuideService(
+            demoGuide(
+              source: GuideSource.psthc,
+              solution: 'Solution française de PSTHC.',
+            ),
+          ),
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Nebula Drift'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Solution française de PSTHC.'), findsOneWidget);
+    expect(find.text('Réessayer la traduction'), findsNothing);
+  });
+
+  testWidgets('les paramètres permettent de choisir la source PSTHC', (
+    tester,
+  ) async {
+    final settings = _FakeSettingsRepository();
+    await _pumpApp(tester, _FakeRepository(), settingsRepository: settings);
+
+    await tester.tap(find.byTooltip('Paramètres'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paramètres'), findsOneWidget);
+    expect(find.text('PowerPyx'), findsOneWidget);
+    expect(find.text('PSTHC'), findsOneWidget);
+    expect(find.text('Français'), findsOneWidget);
+
+    await tester.tap(find.text('PSTHC'));
+    await tester.pumpAndSettle();
+
+    expect(settings.values['guide_source'], 'psthc');
   });
 }

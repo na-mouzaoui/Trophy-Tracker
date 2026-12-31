@@ -11,10 +11,17 @@ class GuideRepository {
 
   static const _ttl = Duration(days: 7);
 
-  Future<ParsedGuide?> getCachedGuide(String gameSlug) async {
-    final row = await (_db.select(
-      _db.guideCache,
-    )..where((t) => t.gameSlug.equals(gameSlug))).getSingleOrNull();
+  String _cacheKey(String gameSlug, GuideSource source) =>
+      '$gameSlug::${source.name}';
+
+  Future<ParsedGuide?> getCachedGuide(
+    String gameSlug,
+    GuideSource source,
+  ) async {
+    final row =
+        await (_db.select(_db.guideCache)
+              ..where((t) => t.gameSlug.equals(_cacheKey(gameSlug, source))))
+            .getSingleOrNull();
     if (row == null) return null;
     if (DateTime.now().difference(row.fetchedAt) > _ttl) return null;
     try {
@@ -28,12 +35,16 @@ class GuideRepository {
     return null;
   }
 
-  Future<void> saveGuide(String gameSlug, ParsedGuide guide) async {
+  Future<void> saveGuide(
+    String gameSlug,
+    GuideSource source,
+    ParsedGuide guide,
+  ) async {
     await _db
         .into(_db.guideCache)
         .insertOnConflictUpdate(
           GuideCacheCompanion.insert(
-            gameSlug: gameSlug,
+            gameSlug: _cacheKey(gameSlug, source),
             payload: jsonEncode(guide.toJson()),
             fetchedAt: DateTime.now(),
           ),

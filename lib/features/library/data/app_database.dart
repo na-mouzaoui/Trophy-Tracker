@@ -68,8 +68,24 @@ class Translations extends Table {
   Set<Column<Object>> get primaryKey => {cacheKey};
 }
 
+@DataClassName('AppSettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 @DriftDatabase(
-  tables: [Games, TrophyGroups, Trophies, GuideCache, Translations],
+  tables: [
+    Games,
+    TrophyGroups,
+    Trophies,
+    GuideCache,
+    Translations,
+    AppSettings,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'trophy_tracker'));
@@ -77,7 +93,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,6 +105,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.createTable(translations);
+      }
+      if (from < 4) {
+        await m.createTable(appSettings);
       }
     },
   );

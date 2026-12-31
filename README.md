@@ -2,7 +2,7 @@
 
 Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : chercher un jeu, ajouter sa liste de trophées, cocher ceux que l'on obtient et suivre sa progression — avec solutions, vidéos et statistiques, le tout stocké sur le téléphone et utilisable hors ligne.
 
-> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française), bibliothèque locale (Drift) avec filtres, tri, retrait d'un jeu et cochage persistant, écran statistiques, solutions et vidéos par trophée (PowerPyx, cache local 7 jours ; solutions traduites en français sur l'appareil). Les notes personnelles et la sauvegarde arrivent aux étapes suivantes.
+> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française), bibliothèque locale (Drift) avec filtres, tri, retrait d'un jeu et cochage persistant, écran statistiques, solutions et vidéos par trophée (PowerPyx ou PSTHC au choix dans les paramètres, cache local 7 jours ; traduction française sur l'appareil pour PowerPyx). Les notes personnelles et la sauvegarde arrivent aux étapes suivantes.
 
 ## Périmètre V1
 
@@ -34,12 +34,13 @@ Hors périmètre V1 : compte PSN et import automatique, synchronisation cloud, t
 lib/
   main.dart
   app/            application, thème, routeur, coque à onglets
-  core/           domaine (jeux, trophées, guides, progression), réseau PSNTL et PowerPyx, formatage, widgets
+  core/           domaine (jeux, trophées, guides, progression), réseau PSNTL, PowerPyx et PSTHC, formatage, widgets
   features/
     library/      bibliothèque locale (Drift), dépôt et écran Bibliothèque (filtres, tri)
     search/       recherche de jeux
     game_detail/  page trophées d'un jeu (cochage, filtres, secrets, retrait, solutions)
-    guides/       guides PowerPyx : cache local, appariement des solutions aux trophées
+    guides/       guides PowerPyx/PSTHC : cache local, appariement des solutions aux trophées
+    settings/     préférences locales (source des solutions) et écran Paramètres
     stats/        écran Statistiques (palmarès global)
 test/             tests unitaires et de widgets + fixtures réelles
 integration_test/ tests d'intégration (étapes ultérieures)
@@ -64,7 +65,7 @@ La CI GitHub Actions rejoue formatage, analyse, tests et build APK à chaque pou
 ## Sources de données
 
 - Listes de trophées : pages publiques de [PSN Trophy Leaders](https://psntrophyleaders.com).
-- Solutions et vidéos : [PowerPyx](https://www.powerpyx.com), via son API WordPress publique.
+- Solutions et vidéos : [PowerPyx](https://www.powerpyx.com) (anglais, traduit sur l'appareil) ou [PSTHC](https://www.psthc.fr) (français), source choisie dans les paramètres.
 
 Le suivi est **manuel** : l'application ne se connecte pas à un compte PSN. Les listes et solutions sont en anglais lorsqu'aucune traduction n'est disponible.
 

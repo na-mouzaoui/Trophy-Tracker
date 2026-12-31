@@ -89,14 +89,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
-        Text(
-          'Ma bibliothèque',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Ma bibliothèque',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Paramètres',
+              onPressed: () => context.push('/settings'),
+              icon: const Icon(
+                Icons.settings_outlined,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
         _OverviewCard(stats: stats),
         const SizedBox(height: 24),
         Row(
