@@ -776,6 +776,15 @@ class $TrophiesTable extends Trophies
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
+  @override
+  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
+    'name_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -854,6 +863,7 @@ class $TrophiesTable extends Trophies
     id,
     groupId,
     name,
+    nameEn,
     description,
     type,
     icon,
@@ -902,6 +912,12 @@ class $TrophiesTable extends Trophies
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('name_en')) {
+      context.handle(
+        _nameEnMeta,
+        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
+      );
     }
     if (data.containsKey('description')) {
       context.handle(
@@ -981,6 +997,10 @@ class $TrophiesTable extends Trophies
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      nameEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_en'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -1023,6 +1043,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
   final String id;
   final String groupId;
   final String name;
+  final String? nameEn;
   final String description;
   final String type;
   final String? icon;
@@ -1035,6 +1056,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
     required this.id,
     required this.groupId,
     required this.name,
+    this.nameEn,
     required this.description,
     required this.type,
     this.icon,
@@ -1050,6 +1072,9 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || nameEn != null) {
+      map['name_en'] = Variable<String>(nameEn);
+    }
     map['description'] = Variable<String>(description);
     map['type'] = Variable<String>(type);
     if (!nullToAbsent || icon != null) {
@@ -1072,6 +1097,9 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
       id: Value(id),
       groupId: Value(groupId),
       name: Value(name),
+      nameEn: nameEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nameEn),
       description: Value(description),
       type: Value(type),
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
@@ -1096,6 +1124,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['groupId']),
       name: serializer.fromJson<String>(json['name']),
+      nameEn: serializer.fromJson<String?>(json['nameEn']),
       description: serializer.fromJson<String>(json['description']),
       type: serializer.fromJson<String>(json['type']),
       icon: serializer.fromJson<String?>(json['icon']),
@@ -1113,6 +1142,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
       'id': serializer.toJson<String>(id),
       'groupId': serializer.toJson<String>(groupId),
       'name': serializer.toJson<String>(name),
+      'nameEn': serializer.toJson<String?>(nameEn),
       'description': serializer.toJson<String>(description),
       'type': serializer.toJson<String>(type),
       'icon': serializer.toJson<String?>(icon),
@@ -1128,6 +1158,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
     String? id,
     String? groupId,
     String? name,
+    Value<String?> nameEn = const Value.absent(),
     String? description,
     String? type,
     Value<String?> icon = const Value.absent(),
@@ -1140,6 +1171,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     name: name ?? this.name,
+    nameEn: nameEn.present ? nameEn.value : this.nameEn,
     description: description ?? this.description,
     type: type ?? this.type,
     icon: icon.present ? icon.value : this.icon,
@@ -1154,6 +1186,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       name: data.name.present ? data.name.value : this.name,
+      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -1173,6 +1206,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')
+          ..write('nameEn: $nameEn, ')
           ..write('description: $description, ')
           ..write('type: $type, ')
           ..write('icon: $icon, ')
@@ -1190,6 +1224,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
     id,
     groupId,
     name,
+    nameEn,
     description,
     type,
     icon,
@@ -1206,6 +1241,7 @@ class TrophyRow extends DataClass implements Insertable<TrophyRow> {
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.name == this.name &&
+          other.nameEn == this.nameEn &&
           other.description == this.description &&
           other.type == this.type &&
           other.icon == this.icon &&
@@ -1220,6 +1256,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> name;
+  final Value<String?> nameEn;
   final Value<String> description;
   final Value<String> type;
   final Value<String?> icon;
@@ -1233,6 +1270,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.name = const Value.absent(),
+    this.nameEn = const Value.absent(),
     this.description = const Value.absent(),
     this.type = const Value.absent(),
     this.icon = const Value.absent(),
@@ -1247,6 +1285,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
     required String id,
     required String groupId,
     required String name,
+    this.nameEn = const Value.absent(),
     required String description,
     required String type,
     this.icon = const Value.absent(),
@@ -1268,6 +1307,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? name,
+    Expression<String>? nameEn,
     Expression<String>? description,
     Expression<String>? type,
     Expression<String>? icon,
@@ -1282,6 +1322,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (name != null) 'name': name,
+      if (nameEn != null) 'name_en': nameEn,
       if (description != null) 'description': description,
       if (type != null) 'type': type,
       if (icon != null) 'icon': icon,
@@ -1298,6 +1339,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? name,
+    Value<String?>? nameEn,
     Value<String>? description,
     Value<String>? type,
     Value<String?>? icon,
@@ -1312,6 +1354,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       name: name ?? this.name,
+      nameEn: nameEn ?? this.nameEn,
       description: description ?? this.description,
       type: type ?? this.type,
       icon: icon ?? this.icon,
@@ -1337,6 +1380,9 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (nameEn.present) {
+      map['name_en'] = Variable<String>(nameEn.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -1372,6 +1418,7 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')
+          ..write('nameEn: $nameEn, ')
           ..write('description: $description, ')
           ..write('type: $type, ')
           ..write('icon: $icon, ')
@@ -1385,12 +1432,557 @@ class TrophiesCompanion extends UpdateCompanion<TrophyRow> {
   }
 }
 
+class $GuideCacheTable extends GuideCache
+    with TableInfo<$GuideCacheTable, GuideCacheRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GuideCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _gameSlugMeta = const VerificationMeta(
+    'gameSlug',
+  );
+  @override
+  late final GeneratedColumn<String> gameSlug = GeneratedColumn<String>(
+    'game_slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [gameSlug, payload, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'guide_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GuideCacheRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('game_slug')) {
+      context.handle(
+        _gameSlugMeta,
+        gameSlug.isAcceptableOrUnknown(data['game_slug']!, _gameSlugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gameSlugMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {gameSlug};
+  @override
+  GuideCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GuideCacheRow(
+      gameSlug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}game_slug'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $GuideCacheTable createAlias(String alias) {
+    return $GuideCacheTable(attachedDatabase, alias);
+  }
+}
+
+class GuideCacheRow extends DataClass implements Insertable<GuideCacheRow> {
+  final String gameSlug;
+  final String payload;
+  final DateTime fetchedAt;
+  const GuideCacheRow({
+    required this.gameSlug,
+    required this.payload,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['game_slug'] = Variable<String>(gameSlug);
+    map['payload'] = Variable<String>(payload);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  GuideCacheCompanion toCompanion(bool nullToAbsent) {
+    return GuideCacheCompanion(
+      gameSlug: Value(gameSlug),
+      payload: Value(payload),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory GuideCacheRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GuideCacheRow(
+      gameSlug: serializer.fromJson<String>(json['gameSlug']),
+      payload: serializer.fromJson<String>(json['payload']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'gameSlug': serializer.toJson<String>(gameSlug),
+      'payload': serializer.toJson<String>(payload),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  GuideCacheRow copyWith({
+    String? gameSlug,
+    String? payload,
+    DateTime? fetchedAt,
+  }) => GuideCacheRow(
+    gameSlug: gameSlug ?? this.gameSlug,
+    payload: payload ?? this.payload,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  GuideCacheRow copyWithCompanion(GuideCacheCompanion data) {
+    return GuideCacheRow(
+      gameSlug: data.gameSlug.present ? data.gameSlug.value : this.gameSlug,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GuideCacheRow(')
+          ..write('gameSlug: $gameSlug, ')
+          ..write('payload: $payload, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(gameSlug, payload, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GuideCacheRow &&
+          other.gameSlug == this.gameSlug &&
+          other.payload == this.payload &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class GuideCacheCompanion extends UpdateCompanion<GuideCacheRow> {
+  final Value<String> gameSlug;
+  final Value<String> payload;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const GuideCacheCompanion({
+    this.gameSlug = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GuideCacheCompanion.insert({
+    required String gameSlug,
+    required String payload,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : gameSlug = Value(gameSlug),
+       payload = Value(payload),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<GuideCacheRow> custom({
+    Expression<String>? gameSlug,
+    Expression<String>? payload,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (gameSlug != null) 'game_slug': gameSlug,
+      if (payload != null) 'payload': payload,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GuideCacheCompanion copyWith({
+    Value<String>? gameSlug,
+    Value<String>? payload,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return GuideCacheCompanion(
+      gameSlug: gameSlug ?? this.gameSlug,
+      payload: payload ?? this.payload,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (gameSlug.present) {
+      map['game_slug'] = Variable<String>(gameSlug.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GuideCacheCompanion(')
+          ..write('gameSlug: $gameSlug, ')
+          ..write('payload: $payload, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TranslationsTable extends Translations
+    with TableInfo<$TranslationsTable, TranslationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TranslationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _cacheKeyMeta = const VerificationMeta(
+    'cacheKey',
+  );
+  @override
+  late final GeneratedColumn<String> cacheKey = GeneratedColumn<String>(
+    'cache_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _translatedTextMeta = const VerificationMeta(
+    'translatedText',
+  );
+  @override
+  late final GeneratedColumn<String> translatedText = GeneratedColumn<String>(
+    'translated_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [cacheKey, translatedText, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'translations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TranslationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('cache_key')) {
+      context.handle(
+        _cacheKeyMeta,
+        cacheKey.isAcceptableOrUnknown(data['cache_key']!, _cacheKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheKeyMeta);
+    }
+    if (data.containsKey('translated_text')) {
+      context.handle(
+        _translatedTextMeta,
+        translatedText.isAcceptableOrUnknown(
+          data['translated_text']!,
+          _translatedTextMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_translatedTextMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {cacheKey};
+  @override
+  TranslationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TranslationRow(
+      cacheKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cache_key'],
+      )!,
+      translatedText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}translated_text'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TranslationsTable createAlias(String alias) {
+    return $TranslationsTable(attachedDatabase, alias);
+  }
+}
+
+class TranslationRow extends DataClass implements Insertable<TranslationRow> {
+  final String cacheKey;
+  final String translatedText;
+  final DateTime fetchedAt;
+  const TranslationRow({
+    required this.cacheKey,
+    required this.translatedText,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['cache_key'] = Variable<String>(cacheKey);
+    map['translated_text'] = Variable<String>(translatedText);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  TranslationsCompanion toCompanion(bool nullToAbsent) {
+    return TranslationsCompanion(
+      cacheKey: Value(cacheKey),
+      translatedText: Value(translatedText),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory TranslationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TranslationRow(
+      cacheKey: serializer.fromJson<String>(json['cacheKey']),
+      translatedText: serializer.fromJson<String>(json['translatedText']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'cacheKey': serializer.toJson<String>(cacheKey),
+      'translatedText': serializer.toJson<String>(translatedText),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  TranslationRow copyWith({
+    String? cacheKey,
+    String? translatedText,
+    DateTime? fetchedAt,
+  }) => TranslationRow(
+    cacheKey: cacheKey ?? this.cacheKey,
+    translatedText: translatedText ?? this.translatedText,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  TranslationRow copyWithCompanion(TranslationsCompanion data) {
+    return TranslationRow(
+      cacheKey: data.cacheKey.present ? data.cacheKey.value : this.cacheKey,
+      translatedText: data.translatedText.present
+          ? data.translatedText.value
+          : this.translatedText,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationRow(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('translatedText: $translatedText, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(cacheKey, translatedText, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TranslationRow &&
+          other.cacheKey == this.cacheKey &&
+          other.translatedText == this.translatedText &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class TranslationsCompanion extends UpdateCompanion<TranslationRow> {
+  final Value<String> cacheKey;
+  final Value<String> translatedText;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const TranslationsCompanion({
+    this.cacheKey = const Value.absent(),
+    this.translatedText = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TranslationsCompanion.insert({
+    required String cacheKey,
+    required String translatedText,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : cacheKey = Value(cacheKey),
+       translatedText = Value(translatedText),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<TranslationRow> custom({
+    Expression<String>? cacheKey,
+    Expression<String>? translatedText,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (cacheKey != null) 'cache_key': cacheKey,
+      if (translatedText != null) 'translated_text': translatedText,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TranslationsCompanion copyWith({
+    Value<String>? cacheKey,
+    Value<String>? translatedText,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return TranslationsCompanion(
+      cacheKey: cacheKey ?? this.cacheKey,
+      translatedText: translatedText ?? this.translatedText,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (cacheKey.present) {
+      map['cache_key'] = Variable<String>(cacheKey.value);
+    }
+    if (translatedText.present) {
+      map['translated_text'] = Variable<String>(translatedText.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationsCompanion(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('translatedText: $translatedText, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $GamesTable games = $GamesTable(this);
   late final $TrophyGroupsTable trophyGroups = $TrophyGroupsTable(this);
   late final $TrophiesTable trophies = $TrophiesTable(this);
+  late final $GuideCacheTable guideCache = $GuideCacheTable(this);
+  late final $TranslationsTable translations = $TranslationsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1399,6 +1991,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     games,
     trophyGroups,
     trophies,
+    guideCache,
+    translations,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2130,6 +2724,7 @@ typedef $$TrophiesTableCreateCompanionBuilder = TrophiesCompanion Function({
   required String id,
   required String groupId,
   required String name,
+  Value<String?> nameEn,
   required String description,
   required String type,
   Value<String?> icon,
@@ -2144,6 +2739,7 @@ typedef $$TrophiesTableUpdateCompanionBuilder = TrophiesCompanion Function({
   Value<String> id,
   Value<String> groupId,
   Value<String> name,
+  Value<String?> nameEn,
   Value<String> description,
   Value<String> type,
   Value<String?> icon,
@@ -2197,6 +2793,11 @@ class $$TrophiesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2283,6 +2884,11 @@ class $$TrophiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
@@ -2359,6 +2965,9 @@ class $$TrophiesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get nameEn =>
+      $composableBuilder(column: $table.nameEn, builder: (column) => column);
 
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
@@ -2439,6 +3048,7 @@ class $$TrophiesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> groupId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> nameEn = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> icon = const Value.absent(),
@@ -2452,6 +3062,7 @@ class $$TrophiesTableTableManager
                 id: id,
                 groupId: groupId,
                 name: name,
+                nameEn: nameEn,
                 description: description,
                 type: type,
                 icon: icon,
@@ -2467,6 +3078,7 @@ class $$TrophiesTableTableManager
                 required String id,
                 required String groupId,
                 required String name,
+                Value<String?> nameEn = const Value.absent(),
                 required String description,
                 required String type,
                 Value<String?> icon = const Value.absent(),
@@ -2480,6 +3092,7 @@ class $$TrophiesTableTableManager
                 id: id,
                 groupId: groupId,
                 name: name,
+                nameEn: nameEn,
                 description: description,
                 type: type,
                 icon: icon,
@@ -2554,6 +3167,348 @@ typedef $$TrophiesTableProcessedTableManager =
       TrophyRow,
       PrefetchHooks Function({bool gameSlug})
     >;
+typedef $$GuideCacheTableCreateCompanionBuilder = GuideCacheCompanion Function({
+  required String gameSlug,
+  required String payload,
+  required DateTime fetchedAt,
+  Value<int> rowid,
+});
+typedef $$GuideCacheTableUpdateCompanionBuilder = GuideCacheCompanion Function({
+  Value<String> gameSlug,
+  Value<String> payload,
+  Value<DateTime> fetchedAt,
+  Value<int> rowid,
+});
+
+class $$GuideCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $GuideCacheTable> {
+  $$GuideCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get gameSlug => $composableBuilder(
+    column: $table.gameSlug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GuideCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $GuideCacheTable> {
+  $$GuideCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get gameSlug => $composableBuilder(
+    column: $table.gameSlug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GuideCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GuideCacheTable> {
+  $$GuideCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get gameSlug =>
+      $composableBuilder(column: $table.gameSlug, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$GuideCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GuideCacheTable,
+          GuideCacheRow,
+          $$GuideCacheTableFilterComposer,
+          $$GuideCacheTableOrderingComposer,
+          $$GuideCacheTableAnnotationComposer,
+          $$GuideCacheTableCreateCompanionBuilder,
+          $$GuideCacheTableUpdateCompanionBuilder,
+          (
+            GuideCacheRow,
+            BaseReferences<_$AppDatabase, $GuideCacheTable, GuideCacheRow>,
+          ),
+          GuideCacheRow,
+          PrefetchHooks Function()
+        > {
+  $$GuideCacheTableTableManager(_$AppDatabase db, $GuideCacheTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GuideCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GuideCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GuideCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> gameSlug = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GuideCacheCompanion(
+                gameSlug: gameSlug,
+                payload: payload,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String gameSlug,
+                required String payload,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => GuideCacheCompanion.insert(
+                gameSlug: gameSlug,
+                payload: payload,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GuideCacheTable, GuideCacheRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $GuideCacheTable,
+                    GuideCacheRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GuideCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GuideCacheTable,
+      GuideCacheRow,
+      $$GuideCacheTableFilterComposer,
+      $$GuideCacheTableOrderingComposer,
+      $$GuideCacheTableAnnotationComposer,
+      $$GuideCacheTableCreateCompanionBuilder,
+      $$GuideCacheTableUpdateCompanionBuilder,
+      (
+        GuideCacheRow,
+        BaseReferences<_$AppDatabase, $GuideCacheTable, GuideCacheRow>,
+      ),
+      GuideCacheRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TranslationsTableCreateCompanionBuilder =
+    TranslationsCompanion Function({
+      required String cacheKey,
+      required String translatedText,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$TranslationsTableUpdateCompanionBuilder =
+    TranslationsCompanion Function({
+      Value<String> cacheKey,
+      Value<String> translatedText,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$TranslationsTableFilterComposer
+    extends Composer<_$AppDatabase, $TranslationsTable> {
+  $$TranslationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get translatedText => $composableBuilder(
+    column: $table.translatedText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TranslationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TranslationsTable> {
+  $$TranslationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get translatedText => $composableBuilder(
+    column: $table.translatedText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TranslationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TranslationsTable> {
+  $$TranslationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get cacheKey =>
+      $composableBuilder(column: $table.cacheKey, builder: (column) => column);
+
+  GeneratedColumn<String> get translatedText => $composableBuilder(
+    column: $table.translatedText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$TranslationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TranslationsTable,
+          TranslationRow,
+          $$TranslationsTableFilterComposer,
+          $$TranslationsTableOrderingComposer,
+          $$TranslationsTableAnnotationComposer,
+          $$TranslationsTableCreateCompanionBuilder,
+          $$TranslationsTableUpdateCompanionBuilder,
+          (
+            TranslationRow,
+            BaseReferences<_$AppDatabase, $TranslationsTable, TranslationRow>,
+          ),
+          TranslationRow,
+          PrefetchHooks Function()
+        > {
+  $$TranslationsTableTableManager(_$AppDatabase db, $TranslationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TranslationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TranslationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TranslationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> cacheKey = const Value.absent(),
+                Value<String> translatedText = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TranslationsCompanion(
+                cacheKey: cacheKey,
+                translatedText: translatedText,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String cacheKey,
+                required String translatedText,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TranslationsCompanion.insert(
+                cacheKey: cacheKey,
+                translatedText: translatedText,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TranslationsTable, TranslationRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TranslationsTable,
+                    TranslationRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TranslationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TranslationsTable,
+      TranslationRow,
+      $$TranslationsTableFilterComposer,
+      $$TranslationsTableOrderingComposer,
+      $$TranslationsTableAnnotationComposer,
+      $$TranslationsTableCreateCompanionBuilder,
+      $$TranslationsTableUpdateCompanionBuilder,
+      (
+        TranslationRow,
+        BaseReferences<_$AppDatabase, $TranslationsTable, TranslationRow>,
+      ),
+      TranslationRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2564,4 +3519,8 @@ class $AppDatabaseManager {
       $$TrophyGroupsTableTableManager(_db, _db.trophyGroups);
   $$TrophiesTableTableManager get trophies =>
       $$TrophiesTableTableManager(_db, _db.trophies);
+  $$GuideCacheTableTableManager get guideCache =>
+      $$GuideCacheTableTableManager(_db, _db.guideCache);
+  $$TranslationsTableTableManager get translations =>
+      $$TranslationsTableTableManager(_db, _db.translations);
 }

@@ -125,6 +125,7 @@ GameDetail? parseGamePage(String html, {String? slug}) {
     final anchor = row.querySelector('a[id^="trophytitle"]');
     if (anchor == null) continue;
 
+    final name = cleanText(anchor.text);
     final typeIndex = int.tryParse(typeMatch.group(1)!) ?? 0;
     final id = anchor.id.replaceFirst('trophytitle', '');
     final description = cleanText(
@@ -137,7 +138,8 @@ GameDetail? parseGamePage(String html, {String? slug}) {
     groupTrophies[currentGroup]!.add(
       Trophy(
         id: id,
-        name: cleanText(anchor.text),
+        name: name,
+        nameEn: name,
         description: description,
         type: _typeByIndex[typeIndex.clamp(0, 3)],
         icon: icon,
@@ -217,6 +219,7 @@ GameDetail applyFrenchTranslations(
       return Trophy(
         id: trophy.id,
         name: name.isEmpty ? trophy.name : name,
+        nameEn: trophy.nameEn ?? trophy.name,
         description: description.isEmpty ? trophy.description : description,
         type: trophy.type,
         icon: trophy.icon,

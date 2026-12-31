@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trophy_tracker/app/app.dart';
+import 'package:trophy_tracker/core/domain/guide.dart';
 import 'package:trophy_tracker/core/domain/models.dart';
+import 'package:trophy_tracker/features/guides/application/guide_service.dart';
+import 'package:trophy_tracker/features/guides/application/translation_service.dart';
 import 'package:trophy_tracker/features/library/application/library_providers.dart';
 import 'package:trophy_tracker/features/library/data/library_repository.dart';
 
@@ -136,12 +140,67 @@ class _FakeRepository implements LibraryRepository {
     _games = _games.where((entry) => entry.game.slug != slug).toList();
     _controller.add(_games);
   }
+
+  @override
+  Future<LibraryGame?> getGame(String slug) async {
+    for (final entry in _games) {
+      if (entry.game.slug == slug) return entry;
+    }
+    return null;
+  }
+
+  @override
+  Future<bool> hasMissingEnglishNames(String slug) async => false;
+
+  @override
+  Future<void> updateEnglishNames(
+    String gameSlug,
+    Map<String, String> namesByTrophyId,
+  ) async {}
 }
 
-Future<void> _pumpApp(WidgetTester tester, _FakeRepository repository) async {
+class _FakeGuideService implements GuideService {
+  _FakeGuideService(this.guide);
+
+  final MatchedGuide? guide;
+
+  @override
+  Future<MatchedGuide?> guideForGame(
+    LibraryGame entry, {
+    bool forceRefresh = false,
+  }) async => guide;
+}
+
+class _FakeTranslationService implements TranslationService {
+  _FakeTranslationService({this.fail = false});
+
+  final bool fail;
+
+  @override
+  Future<String> translate({
+    required String cacheKey,
+    required String source,
+  }) async {
+    if (fail) throw const TranslationException('échec');
+    return 'Traduction française de la solution.';
+  }
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester,
+  _FakeRepository repository, {
+  TranslationService? translationService,
+  List<Override> extraOverrides = const [],
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        libraryRepositoryProvider.overrideWithValue(repository),
+        translationServiceProvider.overrideWithValue(
+          translationService ?? _FakeTranslationService(),
+        ),
+        ...extraOverrides,
+      ],
       child: const TrophyTrackerApp(),
     ),
   );
@@ -268,5 +327,78 @@ void main() {
     expect(find.text('Ma bibliothèque'), findsOneWidget);
     expect(find.text('Nebula Drift'), findsNothing);
     expect(find.text('Aucun jeu'), findsOneWidget);
+  });
+
+  MatchedGuide demoGuide() {
+    const entry = GuideEntry(
+      name: 'Premier pas',
+      description: '',
+      type: 'bronze',
+      solution: 'Solution de test pour le premier trophée.',
+      videoIds: [],
+    );
+    return MatchedGuide(
+      guide: const ParsedGuide(
+        slug: 'demo',
+        title: 'Guide de démo',
+        url: 'https://www.powerpyx.com/demo/',
+        entries: [entry],
+      ),
+      byTrophyId: const {'1': entry},
+    );
+  }
+
+  testWidgets('déplier un trophée affiche sa solution traduite en français', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      _FakeRepository([_demoEntry()]),
+      extraOverrides: [
+        guideServiceProvider.overrideWithValue(_FakeGuideService(demoGuide())),
+      ],
+    );
+
+    await tester.tap(find.text('Nebula Drift'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Traduction française de la solution.'), findsNothing);
+    // Un seul trophée dépliable : le trophée secret masqué n'a pas de bouton.
+    expect(find.byIcon(Icons.expand_more_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Traduction française de la solution.'), findsOneWidget);
+    expect(
+      find.text('Solution de test pour le premier trophée.'),
+      findsNothing,
+    );
+    expect(find.text('Guide complet'), findsOneWidget);
+    expect(find.text('Chercher sur YouTube'), findsOneWidget);
+  });
+
+  testWidgets('si la traduction échoue, la solution source reste lisible', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      _FakeRepository([_demoEntry()]),
+      translationService: _FakeTranslationService(fail: true),
+      extraOverrides: [
+        guideServiceProvider.overrideWithValue(_FakeGuideService(demoGuide())),
+      ],
+    );
+
+    await tester.tap(find.text('Nebula Drift'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Solution de test pour le premier trophée.'),
+      findsOneWidget,
+    );
+    expect(find.text('Réessayer la traduction'), findsOneWidget);
   });
 }

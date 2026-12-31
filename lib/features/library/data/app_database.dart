@@ -35,6 +35,7 @@ class Trophies extends Table {
   TextColumn get id => text()();
   TextColumn get groupId => text()();
   TextColumn get name => text()();
+  TextColumn get nameEn => text().nullable()();
   TextColumn get description => text()();
   TextColumn get type => text()();
   TextColumn get icon => text().nullable()();
@@ -47,12 +48,48 @@ class Trophies extends Table {
   Set<Column<Object>> get primaryKey => {gameSlug, id};
 }
 
-@DriftDatabase(tables: [Games, TrophyGroups, Trophies])
+@DataClassName('GuideCacheRow')
+class GuideCache extends Table {
+  TextColumn get gameSlug => text()();
+  TextColumn get payload => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {gameSlug};
+}
+
+@DataClassName('TranslationRow')
+class Translations extends Table {
+  TextColumn get cacheKey => text()();
+  TextColumn get translatedText => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {cacheKey};
+}
+
+@DriftDatabase(
+  tables: [Games, TrophyGroups, Trophies, GuideCache, Translations],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'trophy_tracker'));
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(trophies, trophies.nameEn);
+        await m.createTable(guideCache);
+      }
+      if (from < 3) {
+        await m.createTable(translations);
+      }
+    },
+  );
 }

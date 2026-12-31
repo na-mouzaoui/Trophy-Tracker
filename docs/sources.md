@@ -66,26 +66,34 @@ Réponse JSON : `{ "success": true, "data": { "game_title", "trophies": [ { "tro
 ## PowerPyx — solutions et vidéos
 
 - Base : `https://www.powerpyx.com`, API WordPress publique (`/wp-json/wp/v2/posts`).
-- Recherche : `GET /wp-json/wp/v2/posts?search={titre} trophy guide&orderby=relevance&per_page=5`
+- Recherche : `GET /wp-json/wp/v2/posts?search={titre} trophy guide&orderby=relevance&per_page=2`
   → articles avec `id`, `slug`, `link`, `title.rendered`, `content.rendered`.
   - `_fields` est ignoré et `/wp-json/wp/v2/search` répond 404 : la réponse est lourde
-    (~400 Ko pour 5 articles). Limiter `per_page` et ne garder que le premier résultat.
+    (~250 Ko pour 3 articles). L'application limite `per_page`, classe les candidats par
+    correspondance du titre et du slug, et ne garde que le meilleur guide.
   - Slugs fréquents : `{jeu}-trophy-guide-roadmap`, `{jeu}-trophy-guide`.
-- Article complet : `GET /wp-json/wp/v2/posts?slug={slug}` (~72 Ko de contenu pour Astro Bot).
+- Article complet (si la recherche ne renvoie pas le contenu) : `GET /wp-json/wp/v2/posts?slug={slug}` (~72 Ko de contenu pour Astro Bot).
 - Le contenu contient les solutions par trophée (en anglais) et des vidéos intégrées
   (`youtube.com/embed/{id}` ou `youtube-nocookie.com/embed/{id}`).
 - Attendu : recherche « Astro Bot trophy guide » → premier résultat
   `astro-bot-trophy-guide-roadmap`, contenu de 72 238 caractères, plusieurs vidéos, section
   platine présente.
 - Pièges : entités HTML dans les titres (`&#038;`, `&#8217;`), guides DLC ou d'un autre jeu à
-  écarter (score de correspondance du titre à l'étape E), formats de guide hétérogènes,
-  contenu en anglais → cache local (7 jours) et lien vers la source.
+  écarter (score de correspondance du titre et du slug), formats de guide hétérogènes
+  (tableaux modernes et anciens paragraphes `Assets/Trophyguides/{type}.png`), contenu en
+  anglais → cache local (7 jours) et lien vers la source.
+- Appariement : les noms de trophées du guide (anglais) sont comparés aux noms anglais
+  d'origine conservés dans la base (`trophies.name_en`), après normalisation (accents,
+  ponctuation, alias orthographiques US/UK).
+- Traduction : les solutions anglaises sont traduites en français sur l'appareil (ML Kit,
+  modèles téléchargés au premier usage) ; le résultat est mis en cache en base locale.
 
 ## Stratégie de repli
 
 - Délais courts + 1 retry sur 5xx/408/429, puis erreur typée avec message clair.
-- Dernière liste importée toujours consultable hors ligne (base locale, étape B).
-- Si PowerPyx échoue : le panneau de détail affiche un lien de recherche, jamais bloquant.
+- Dernière liste importée toujours consultable hors ligne (base locale).
+- Guides consultés conservés hors ligne 7 jours en base locale.
+- Si PowerPyx échoue : le panneau de détail propose de réessayer et un lien de recherche YouTube, jamais bloquant.
 - Sources isolées derrière des interfaces : un proxy optionnel pourra être ajouté plus tard
   sans modifier le reste de l'application.
 

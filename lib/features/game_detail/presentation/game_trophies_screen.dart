@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/domain/guide.dart';
 import '../../../core/domain/models.dart';
 import '../../../core/domain/progress.dart';
 import '../../../core/format.dart';
 import '../../../core/network/psntl_client.dart';
 import '../../../core/widgets/game_cover.dart';
 import '../../../core/widgets/platform_pill.dart';
+import '../../guides/application/guide_service.dart';
+import '../../guides/application/translation_service.dart';
 import '../../library/application/library_providers.dart';
 
 enum _TrophyFilter { all, earned, missing }
@@ -29,7 +33,14 @@ class GameTrophiesScreen extends ConsumerStatefulWidget {
 class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
   _TrophyFilter _filter = _TrophyFilter.all;
   final Set<String> _revealed = {};
+  final Set<String> _expanded = {};
   String? _loadError;
+
+  void _toggleExpanded(String trophyId) {
+    setState(() {
+      if (!_expanded.remove(trophyId)) _expanded.add(trophyId);
+    });
+  }
 
   @override
   void initState() {
@@ -210,9 +221,11 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
                         trophies: visible.trophies,
                         entry: entry,
                         revealed: _revealed,
+                        expandedIds: _expanded,
                         onToggle: _toggle,
                         onToggleGroup: _toggleGroup,
                         onReveal: (id) => setState(() => _revealed.add(id)),
+                        onToggleExpand: _toggleExpanded,
                       ),
                 ],
               ),
@@ -658,18 +671,22 @@ class _GroupSection extends StatelessWidget {
     required this.trophies,
     required this.entry,
     required this.revealed,
+    required this.expandedIds,
     required this.onToggle,
     required this.onToggleGroup,
     required this.onReveal,
+    required this.onToggleExpand,
   });
 
   final TrophyGroup group;
   final List<Trophy> trophies;
   final LibraryGame entry;
   final Set<String> revealed;
+  final Set<String> expandedIds;
   final ValueChanged<Trophy> onToggle;
   final void Function(TrophyGroup group, bool earned) onToggleGroup;
   final ValueChanged<String> onReveal;
+  final ValueChanged<String> onToggleExpand;
 
   @override
   Widget build(BuildContext context) {
@@ -745,14 +762,17 @@ class _GroupSection extends StatelessWidget {
           ),
           for (final trophy in trophies)
             _TrophyItem(
+              entry: entry,
               trophy: trophy,
               earnedAt: entry.earned[trophy.id],
               masked:
                   trophy.hidden &&
                   !entry.earned.containsKey(trophy.id) &&
                   !revealed.contains(trophy.id),
+              expanded: expandedIds.contains(trophy.id),
               onToggle: () => onToggle(trophy),
               onReveal: () => onReveal(trophy.id),
+              onToggleExpand: () => onToggleExpand(trophy.id),
             ),
         ],
       ),
@@ -792,18 +812,24 @@ class _GroupToggleButton extends StatelessWidget {
 
 class _TrophyItem extends StatelessWidget {
   const _TrophyItem({
+    required this.entry,
     required this.trophy,
     required this.earnedAt,
     required this.masked,
+    required this.expanded,
     required this.onToggle,
     required this.onReveal,
+    required this.onToggleExpand,
   });
 
+  final LibraryGame entry;
   final Trophy trophy;
   final DateTime? earnedAt;
   final bool masked;
+  final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onReveal;
+  final VoidCallback onToggleExpand;
 
   @override
   Widget build(BuildContext context) {
@@ -823,112 +849,619 @@ class _TrophyItem extends StatelessWidget {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onToggle,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CheckMark(earned: earned, color: typeColor),
-                const SizedBox(width: 11),
-                _TrophyIcon(trophy: trophy, color: typeColor),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+        child: Column(
+          children: [
+            InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _CheckMark(earned: earned, color: typeColor),
+                    const SizedBox(width: 11),
+                    _TrophyIcon(trophy: trophy, color: typeColor),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              masked ? 'Trophée secret' : trophy.name,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                height: 1.25,
-                                color: masked
-                                    ? AppColors.textSecondary
-                                    : AppColors.textPrimary,
-                                fontStyle: masked
-                                    ? FontStyle.italic
-                                    : FontStyle.normal,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  masked ? 'Trophée secret' : trophy.name,
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                    color: masked
+                                        ? AppColors.textSecondary
+                                        : AppColors.textPrimary,
+                                    fontStyle: masked
+                                        ? FontStyle.italic
+                                        : FontStyle.normal,
+                                  ),
+                                ),
                               ),
-                            ),
+                              if (!masked && trophy.rarity != null) ...[
+                                const SizedBox(width: 8),
+                                _RarityPill(rarity: trophy.rarity!),
+                              ],
+                            ],
                           ),
-                          if (!masked && trophy.rarity != null) ...[
-                            const SizedBox(width: 8),
-                            _RarityPill(rarity: trophy.rarity!),
+                          const SizedBox(height: 4),
+                          if (masked)
+                            _RevealButton(onPressed: onReveal)
+                          else ...[
+                            if (trophy.description.isNotEmpty)
+                              Text(
+                                trophy.description,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            if (earned && earnedAt != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 13,
+                                      color: AppColors.accent,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Obtenu le ${formatDateFr(earnedAt!)}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.accent,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (trophy.hidden)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 5),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.visibility_off_rounded,
+                                      size: 12,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Trophée secret',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      if (masked)
-                        _RevealButton(onPressed: onReveal)
-                      else ...[
-                        if (trophy.description.isNotEmpty)
-                          Text(
-                            trophy.description,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        if (earned && earnedAt != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 13,
-                                  color: AppColors.accent,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Obtenu le ${formatDateFr(earnedAt!)}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.accent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (trophy.hidden)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 5),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.visibility_off_rounded,
-                                  size: 12,
-                                  color: AppColors.textMuted,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Trophée secret',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                    ),
+                    if (!masked) ...[
+                      const SizedBox(width: 6),
+                      _ExpandButton(
+                        expanded: expanded,
+                        onPressed: onToggleExpand,
+                      ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
+              ),
+            ),
+            if (expanded && !masked)
+              _TrophyGuidePanel(entry: entry, trophy: trophy),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpandButton extends StatelessWidget {
+  const _ExpandButton({required this.expanded, required this.onPressed});
+
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: expanded ? 'Masquer la solution' : 'Voir la solution',
+      child: Material(
+        color: expanded
+            ? AppColors.primary.withValues(alpha: 0.16)
+            : AppColors.background.withValues(alpha: 0.4),
+        shape: CircleBorder(
+          side: BorderSide(
+            color: expanded
+                ? AppColors.primary.withValues(alpha: 0.5)
+                : AppColors.border,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(
+                Icons.expand_more_rounded,
+                size: 18,
+                color: expanded
+                    ? AppColors.primarySoft
+                    : AppColors.textSecondary,
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _TrophyGuidePanel extends ConsumerStatefulWidget {
+  const _TrophyGuidePanel({required this.entry, required this.trophy});
+
+  final LibraryGame entry;
+  final Trophy trophy;
+
+  @override
+  ConsumerState<_TrophyGuidePanel> createState() => _TrophyGuidePanelState();
+}
+
+class _TrophyGuidePanelState extends ConsumerState<_TrophyGuidePanel> {
+  late Future<MatchedGuide?> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = ref.read(guideServiceProvider).guideForGame(widget.entry);
+  }
+
+  void _retry() {
+    setState(() {
+      _future = ref
+          .read(guideServiceProvider)
+          .guideForGame(widget.entry, forceRefresh: true);
+    });
+  }
+
+  String _youtubeSearchUrl() {
+    final title = widget.entry.game.title;
+    final trophyName = widget.trophy.nameEn ?? widget.trophy.name;
+    final query = Uri.encodeQueryComponent('$title $trophyName trophy guide');
+    return 'https://www.youtube.com/results?search_query=$query';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final youtubeSearchUrl = _youtubeSearchUrl();
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Color(0x33000000),
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      child: FutureBuilder<MatchedGuide?>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Chargement de la solution…',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            );
+          }
+          if (snapshot.hasError) {
+            return Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Solution indisponible.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                TextButton(onPressed: _retry, child: const Text('Réessayer')),
+              ],
+            );
+          }
+          final guide = snapshot.data;
+          final entry = guide?.entryFor(widget.trophy.id);
+          if (guide == null || entry == null) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Aucune solution disponible.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _GuideLinks(youtubeSearchUrl: youtubeSearchUrl),
+              ],
+            );
+          }
+          return _GuideSolution(
+            key: ValueKey('${widget.entry.game.slug}:${widget.trophy.id}'),
+            gameSlug: widget.entry.game.slug,
+            trophyId: widget.trophy.id,
+            guide: guide,
+            entry: entry,
+            youtubeSearchUrl: youtubeSearchUrl,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GuideSolution extends ConsumerStatefulWidget {
+  const _GuideSolution({
+    super.key,
+    required this.gameSlug,
+    required this.trophyId,
+    required this.guide,
+    required this.entry,
+    required this.youtubeSearchUrl,
+  });
+
+  final String gameSlug;
+  final String trophyId;
+  final MatchedGuide guide;
+  final GuideEntry entry;
+  final String youtubeSearchUrl;
+
+  @override
+  ConsumerState<_GuideSolution> createState() => _GuideSolutionState();
+}
+
+class _GuideSolutionState extends ConsumerState<_GuideSolution> {
+  late Future<String> _translation;
+  bool _solutionExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _translation = _startTranslation();
+  }
+
+  Future<String> _startTranslation() {
+    final source = widget.entry.solution;
+    if (source.trim().isEmpty) return Future.value('');
+    return ref
+        .read(translationServiceProvider)
+        .translate(
+          cacheKey: translationCacheKey(
+            gameSlug: widget.gameSlug,
+            trophyId: widget.trophyId,
+            source: source,
+          ),
+          source: source,
+        );
+  }
+
+  void _retryTranslation() {
+    setState(() {
+      _translation = _startTranslation();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _translation,
+      builder: (context, snapshot) {
+        final translating = snapshot.connectionState != ConnectionState.done;
+        final failed = snapshot.hasError;
+        final source = widget.entry.solution;
+        final solution = translating
+            ? ''
+            : failed
+            ? source
+            : (snapshot.data ?? source);
+        final isLong =
+            solution.length > 320 || '\n'.allMatches(solution).length > 5;
+        final collapsed = isLong && !_solutionExpanded;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.menu_book_rounded,
+                  size: 13,
+                  color: AppColors.textSecondary,
+                ),
+                SizedBox(width: 5),
+                Text(
+                  'SOLUTION',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (translating)
+              const Row(
+                children: [
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Traduction en cours…',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              )
+            else if (solution.isEmpty)
+              const Text(
+                'Aucune solution disponible.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              )
+            else ...[
+              Text(
+                solution,
+                maxLines: collapsed ? 6 : null,
+                overflow: collapsed ? TextOverflow.ellipsis : TextOverflow.clip,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: Color(0xFFD6DCE8),
+                ),
+              ),
+              if (isLong)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () =>
+                        setState(() => _solutionExpanded = !_solutionExpanded),
+                    child: Text(
+                      _solutionExpanded
+                          ? 'Réduire la solution'
+                          : 'Afficher toute la solution',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              if (failed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _retryTranslation,
+                    child: const Text(
+                      'Réessayer la traduction',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+            if (widget.entry.videoIds.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'VIDÉOS',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final id in widget.entry.videoIds)
+                    _VideoThumbnail(
+                      videoId: id,
+                      url: 'https://www.youtube.com/watch?v=$id',
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            _GuideLinks(
+              guideUrl: widget.guide.guide.url,
+              youtubeSearchUrl: widget.youtubeSearchUrl,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _VideoThumbnail extends StatelessWidget {
+  const _VideoThumbnail({required this.videoId, required this.url});
+
+  final String videoId;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.background.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openUrl(url),
+        child: SizedBox(
+          width: 112,
+          height: 63,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                'https://i.ytimg.com/vi/$videoId/mqdefault.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const ColoredBox(color: AppColors.surfaceHigh),
+              ),
+              const Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.play_arrow_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideLinks extends StatelessWidget {
+  const _GuideLinks({this.guideUrl, required this.youtubeSearchUrl});
+
+  final String? guideUrl;
+  final String youtubeSearchUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = guideUrl;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (url != null && url.isNotEmpty)
+          _LinkPill(
+            icon: Icons.open_in_new_rounded,
+            label: 'Guide complet',
+            onTap: () => _openUrl(url),
+          ),
+        _LinkPill(
+          icon: Icons.play_circle_outline_rounded,
+          label: 'Chercher sur YouTube',
+          onTap: () => _openUrl(youtubeSearchUrl),
+        ),
+      ],
+    );
+  }
+}
+
+class _LinkPill extends StatelessWidget {
+  const _LinkPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.background.withValues(alpha: 0.5),
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: AppColors.primarySoft),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _openUrl(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return;
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Ouverture impossible : le lien reste affiché pour l'utilisateur.
   }
 }
 

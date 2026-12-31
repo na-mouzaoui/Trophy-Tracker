@@ -17,8 +17,8 @@ Journal court des choix structurants. Une décision = un titre, un contexte, un 
 ## 0003 — Stockage local : Drift
 
 - **Contexte :** la progression doit survivre au redémarrage et fonctionner hors ligne.
-- **Choix :** SQLite via Drift (schéma v1 : `games`, `trophy_groups`, `trophies` avec `earned_at` nullable), dépôt `LibraryRepository` exposant des flux réactifs.
-- **Conséquence :** la base locale est la source de vérité côté application ; le réseau ne sert qu'à importer un jeu. Les codes générés (`app_database.g.dart`) sont versionnés.
+- **Choix :** SQLite via Drift (schéma v3 : `games`, `trophy_groups`, `trophies` avec `earned_at` nullable et `name_en`, `guide_cache`, `translations`), dépôt `LibraryRepository` exposant des flux réactifs.
+- **Conséquence :** la base locale est la source de vérité côté application ; le réseau ne sert qu'à importer un jeu et ses guides. Les migrations sont explicites (`onUpgrade`). Les codes générés (`app_database.g.dart`) sont versionnés.
 
 ## 0004 — Accès direct aux sources publiques
 
@@ -31,3 +31,15 @@ Journal court des choix structurants. Une décision = un titre, un contexte, un 
 - **Contexte :** Flutter 3.50 fournit les composants Material via le paquet `material_ui`.
 - **Choix :** importer `package:material_ui/material_ui.dart` (comme le modèle Flutter actuel) et utiliser Material 3.
 - **Conséquence :** pas d'import de `package:flutter/material.dart` dans le code de l'application.
+
+## 0006 — Guides PowerPyx et cache local
+
+- **Contexte :** les solutions par trophée proviennent de guides anglais PowerPyx ; la réponse de recherche est lourde et certaines listes ont été importées avant l'ajout des noms anglais.
+- **Choix :** appels `dio` directs à l'API WordPress publique, parsing `html` en texte brut, appariement sur `trophies.name_en` (complété à la demande depuis PSNTL en anglais), cache Drift de 7 jours par jeu.
+- **Conséquence :** les solutions restent consultables hors ligne une semaine ; la source ou les liens externes sont proposés en cas d'échec. Pas de notes personnelles à cette étape.
+
+## 0007 — Traduction française des solutions sur l'appareil
+
+- **Contexte :** les guides PowerPyx sont rédigés en anglais ; l'application n'a pas de backend et les API de traduction web publiques sont limitées ou peu fiables.
+- **Choix :** traduction anglais → français avec ML Kit sur l'appareil (`google_mlkit_translation`), découpage par ligne et par phrase, résultat mis en cache en base locale (`translations`) et en mémoire.
+- **Conséquence :** la traduction fonctionne hors ligne après le téléchargement automatique des modèles au premier usage (premier affichage plus lent) ; en cas d'échec, la solution source reste affichée avec un bouton « Réessayer la traduction ».

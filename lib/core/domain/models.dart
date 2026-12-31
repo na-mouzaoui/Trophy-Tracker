@@ -4,6 +4,7 @@ class Trophy {
   const Trophy({
     required this.id,
     required this.name,
+    this.nameEn,
     required this.description,
     required this.type,
     this.icon,
@@ -12,7 +13,12 @@ class Trophy {
   });
 
   final String id;
+
+  /// Nom affiché (traduit en français quand disponible).
   final String name;
+
+  /// Nom d'origine en anglais, utilisé pour retrouver les solutions des guides.
+  final String? nameEn;
   final String description;
   final TrophyType type;
   final String? icon;

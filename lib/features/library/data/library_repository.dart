@@ -81,6 +81,7 @@ class LibraryRepository {
                   id: trophy.id,
                   groupId: group.id,
                   name: trophy.name,
+                  nameEn: Value(trophy.nameEn),
                   description: trophy.description,
                   type: trophy.type.name,
                   icon: Value(trophy.icon),
@@ -130,6 +131,33 @@ class LibraryRepository {
     await (_db.delete(_db.games)..where((t) => t.slug.equals(slug))).go();
   }
 
+  /// Relit un jeu depuis la base (première émission du flux).
+  Future<LibraryGame?> getGame(String slug) => watchGame(slug).first;
+
+  /// Vrai si au moins un trophée du jeu n'a pas encore son nom anglais
+  /// (jeux importés avant l'ajout de la colonne `name_en`).
+  Future<bool> hasMissingEnglishNames(String slug) async {
+    final rows = await (_db.select(
+      _db.trophies,
+    )..where((t) => t.gameSlug.equals(slug) & t.nameEn.isNull())).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<void> updateEnglishNames(
+    String gameSlug,
+    Map<String, String> namesByTrophyId,
+  ) async {
+    if (namesByTrophyId.isEmpty) return;
+    await _db.transaction(() async {
+      for (final entry in namesByTrophyId.entries) {
+        await (_db.update(_db.trophies)..where(
+              (t) => t.gameSlug.equals(gameSlug) & t.id.equals(entry.key),
+            ))
+            .write(TrophiesCompanion(nameEn: Value(entry.value)));
+      }
+    });
+  }
+
   List<LibraryGame> _mapRows(List<TypedResult> rows) {
     final builders = <String, _GameBuilder>{};
     for (final row in rows) {
@@ -172,6 +200,7 @@ class _GameBuilder {
           Trophy(
             id: trophy.id,
             name: trophy.name,
+            nameEn: trophy.nameEn,
             description: trophy.description,
             type: _typeFromName(trophy.type),
             icon: trophy.icon,

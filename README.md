@@ -1,8 +1,8 @@
 # Trophy Tracker
 
-Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : chercher un jeu, ajouter sa liste de trophées, cocher ceux que l'on obtient et suivre sa progression — avec solutions, vidéos, astuces personnelles et statistiques, le tout stocké sur le téléphone et utilisable hors ligne.
+Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : chercher un jeu, ajouter sa liste de trophées, cocher ceux que l'on obtient et suivre sa progression — avec solutions, vidéos et statistiques, le tout stocké sur le téléphone et utilisable hors ligne.
 
-> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française), bibliothèque locale (Drift) avec filtres, tri, retrait d'un jeu et cochage persistant, écran statistiques. Les guides et la sauvegarde arrivent aux étapes suivantes.
+> **État :** recherche de jeux (PSN Trophy Leaders), page trophées pour chaque jeu (jeu de base + DLC, traduction française), bibliothèque locale (Drift) avec filtres, tri, retrait d'un jeu et cochage persistant, écran statistiques, solutions et vidéos par trophée (PowerPyx, cache local 7 jours ; solutions traduites en français sur l'appareil). Les notes personnelles et la sauvegarde arrivent aux étapes suivantes.
 
 ## Périmètre V1
 
@@ -23,6 +23,7 @@ Hors périmètre V1 : compte PSN et import automatique, synchronisation cloud, t
 | État | `flutter_riverpod` |
 | Navigation | `go_router` |
 | Réseau | `dio` + `html` (analyse des pages) |
+| Traduction | `google_mlkit_translation` (ML Kit, sur l'appareil) |
 | Base locale | Drift (SQLite), flux réactifs |
 | Qualité | `flutter_lints`, `flutter_test`, `integration_test` |
 | CI/CD | GitHub Actions (format, analyse, tests, build APK) |
@@ -33,11 +34,12 @@ Hors périmètre V1 : compte PSN et import automatique, synchronisation cloud, t
 lib/
   main.dart
   app/            application, thème, routeur, coque à onglets
-  core/           domaine (jeux, trophées, progression), réseau PSNTL, formatage, widgets
+  core/           domaine (jeux, trophées, guides, progression), réseau PSNTL et PowerPyx, formatage, widgets
   features/
     library/      bibliothèque locale (Drift), dépôt et écran Bibliothèque (filtres, tri)
     search/       recherche de jeux
-    game_detail/  page trophées d'un jeu (cochage, filtres, secrets, retrait)
+    game_detail/  page trophées d'un jeu (cochage, filtres, secrets, retrait, solutions)
+    guides/       guides PowerPyx : cache local, appariement des solutions aux trophées
     stats/        écran Statistiques (palmarès global)
 test/             tests unitaires et de widgets + fixtures réelles
 integration_test/ tests d'intégration (étapes ultérieures)
@@ -77,10 +79,12 @@ Projet non officiel, sans affiliation avec Sony Interactive Entertainment. PlayS
 | B | Domaine, base Drift, dépôt local, fiche jeu et cochage | fait |
 | C | Source PSNTL, recherche, ajout de vrais jeux | fait |
 | D | Statistiques, filtres et tri de la bibliothèque | fait |
-| E | Guides, détail d'un trophée, notes personnelles | `v0.4.0` |
+| E | Guides, détail d'un trophée (solutions, vidéos, liens) | fait |
 | F | Sauvegarde JSON, import / export, réglages | `v0.5.0` |
 | G | Finition, accessibilité, performances, bugs terrain | `v0.9.x` |
 | H | Tests d'intégration, signature, release | `v1.0.0` |
+
+Les notes personnelles par trophée sont reportées à une étape ultérieure.
 
 ## Licence
 
