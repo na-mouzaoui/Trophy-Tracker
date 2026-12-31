@@ -257,7 +257,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 / 2 trophées'), findsWidgets);
-      expect(find.text('50 %'), findsWidgets);
+      // 15 points de bronze sur 45 points (bronze + argent) = 33 %.
+      expect(find.text('33 %'), findsWidgets);
       expect(find.textContaining('Obtenu le'), findsOneWidget);
     },
   );

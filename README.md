@@ -8,7 +8,7 @@ Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : c
 
 - Recherche de jeux PS4 / PS5 et ajout à la bibliothèque.
 - Fiche jeu : trophées du jeu de base et des DLC, platine / or / argent / bronze, rareté, trophées secrets, traduction française quand disponible.
-- Cochage manuel, filtres Tous / Obtenus / Manquants, tout cocher / décocher par groupe, progression et points trophées (15 / 30 / 90 / 300).
+- Cochage manuel, filtres Tous / Obtenus / Manquants, tout cocher / décocher par groupe, progression (pourcentage pondéré par type de trophée, comme sur PlayStation) et points trophées (15 / 30 / 90 / 300).
 - Détail d'un trophée : solution du guide, vidéos, astuce personnelle, liens externes.
 - Statistiques, export / import JSON, réinitialisation.
 - Stockage local (SQLite) et fonctionnement hors ligne.
