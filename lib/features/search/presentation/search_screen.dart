@@ -10,6 +10,7 @@ import '../../../core/format.dart';
 import '../../../core/network/psntl_client.dart';
 import '../../../core/widgets/game_cover.dart';
 import '../../../core/widgets/platform_pill.dart';
+import '../../library/application/library_providers.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -26,6 +27,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String? _error;
   List<GameSearchResult>? _results;
   String _query = '';
+  final Set<String> _adding = {};
 
   @override
   void dispose() {
@@ -79,6 +81,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _debounce?.cancel();
     _controller.clear();
     _onChanged('');
+  }
+
+  Future<void> _addGame(GameSearchResult result) async {
+    if (_adding.contains(result.slug)) return;
+    setState(() => _adding.add(result.slug));
+    try {
+      await ref.read(gameImportServiceProvider).addGame(result.slug);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is PsntlException
+                ? error.message
+                : 'Impossible d’ajouter ce jeu.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _adding.remove(result.slug));
+    }
   }
 
   @override
@@ -191,11 +214,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
 
+    final library = ref
+        .watch(libraryProvider)
+        .when(
+          data: (entries) => entries,
+          loading: () => const <LibraryGame>[],
+          error: (error, stackTrace) => const <LibraryGame>[],
+        );
+    final librarySlugs = {for (final entry in library) entry.game.slug};
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       itemCount: results.length,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
-      itemBuilder: (context, index) => _ResultTile(result: results[index]),
+      itemBuilder: (context, index) {
+        final result = results[index];
+        return _ResultTile(
+          result: result,
+          inLibrary: librarySlugs.contains(result.slug),
+          adding: _adding.contains(result.slug),
+          onAdd: () => _addGame(result),
+        );
+      },
     );
   }
 }
@@ -247,9 +287,17 @@ class _SearchMessage extends StatelessWidget {
 }
 
 class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.result});
+  const _ResultTile({
+    required this.result,
+    required this.inLibrary,
+    required this.adding,
+    required this.onAdd,
+  });
 
   final GameSearchResult result;
+  final bool inLibrary;
+  final bool adding;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -311,6 +359,58 @@ class _ResultTile extends StatelessWidget {
                         ],
                       ],
                     ),
+                    const SizedBox(height: 9),
+                    if (inLibrary)
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: AppColors.accent,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Dans la bibliothèque',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilledButton.icon(
+                          onPressed: adding ? null : onAdd,
+                          icon: adding
+                              ? const SizedBox(
+                                  width: 13,
+                                  height: 13,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_rounded, size: 16),
+                          label: Text(adding ? 'Ajout…' : 'Ajouter'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -30,14 +30,14 @@ final gameImportServiceProvider = Provider<GameImportService>(
   ),
 );
 
-/// Importe un jeu depuis PSNTL dans la bibliothèque locale s'il n'y est pas déjà.
+/// Ajoute un jeu depuis PSNTL dans la bibliothèque locale (action explicite).
 class GameImportService {
   const GameImportService({required this.client, required this.repository});
 
   final PsntlClient client;
   final LibraryRepository repository;
 
-  Future<void> ensureImported(String slug) async {
+  Future<void> addGame(String slug) async {
     if (await repository.hasGame(slug)) return;
     final detail = await client.fetchGame(slug);
     await repository.importGame(detail);

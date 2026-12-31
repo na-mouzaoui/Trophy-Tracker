@@ -19,8 +19,8 @@ import '../../library/application/library_providers.dart';
 
 enum _TrophyFilter { all, earned, missing }
 
-/// Page des trophées d'un jeu : importe la fiche depuis PSNTL si besoin,
-/// affiche la progression et permet de cocher chaque trophée.
+/// Page des trophées d'un jeu : consultation libre depuis PSNTL, ajout
+/// explicite à la bibliothèque, progression et cochage des trophées.
 class GameTrophiesScreen extends ConsumerStatefulWidget {
   const GameTrophiesScreen({required this.slug, super.key});
 
@@ -34,6 +34,9 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
   _TrophyFilter _filter = _TrophyFilter.all;
   final Set<String> _revealed = {};
   final Set<String> _expanded = {};
+  final Map<String, bool> _groupExpanded = {};
+  GameDetail? _preview;
+  bool _adding = false;
   String? _loadError;
 
   void _toggleExpanded(String trophyId) {
@@ -49,9 +52,16 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loadError = null);
+    setState(() {
+      _loadError = null;
+      _preview = null;
+    });
     try {
-      await ref.read(gameImportServiceProvider).ensureImported(widget.slug);
+      final repository = ref.read(libraryRepositoryProvider);
+      if (await repository.hasGame(widget.slug)) return;
+      final detail = await ref.read(psntlClientProvider).fetchGame(widget.slug);
+      if (!mounted) return;
+      setState(() => _preview = detail);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -59,6 +69,22 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
             ? error.message
             : 'Impossible de charger ce jeu. Vérifie ta connexion et réessaie.';
       });
+    }
+  }
+
+  Future<void> _addToLibrary() async {
+    final detail = _preview;
+    if (detail == null || _adding) return;
+    setState(() => _adding = true);
+    try {
+      await ref.read(libraryRepositoryProvider).importGame(detail);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d’ajouter ce jeu.')),
+      );
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
   }
 
@@ -149,17 +175,28 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
               child: _ErrorView(message: _loadError!, onRetry: _load),
             );
           }
+          final preview = _preview;
+          if (preview != null) {
+            return _buildPage(
+              LibraryGame(
+                game: preview,
+                earned: const {},
+                addedAt: DateTime.now(),
+              ),
+              inLibrary: false,
+            );
+          }
           return _ScaffoldFrame(
             onBack: _goBack,
             child: const Center(child: CircularProgressIndicator()),
           );
         }
-        return _buildPage(entry);
+        return _buildPage(entry, inLibrary: true);
       },
     );
   }
 
-  Widget _buildPage(LibraryGame entry) {
+  Widget _buildPage(LibraryGame entry, {required bool inLibrary}) {
     final game = entry.game;
     final progress = computeProgress(entry);
 
@@ -185,14 +222,16 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
             _TopBar(
               title: game.title,
               onBack: _goBack,
-              trailing: IconButton(
-                onPressed: _confirmRemove,
-                tooltip: 'Retirer ce jeu',
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              trailing: inLibrary
+                  ? IconButton(
+                      onPressed: _confirmRemove,
+                      tooltip: 'Retirer ce jeu',
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.textSecondary,
+                      ),
+                    )
+                  : null,
             ),
             Expanded(
               child: ListView(
@@ -201,6 +240,41 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
                   _Hero(game: game),
                   const SizedBox(height: 16),
                   _ProgressCard(progress: progress),
+                  if (!inLibrary) ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _adding ? null : _addToLibrary,
+                        icon: _adding
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.add_rounded, size: 19),
+                        label: Text(
+                          _adding
+                              ? 'Ajout à la bibliothèque…'
+                              : 'Ajouter à la bibliothèque',
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   _FilterChips(
                     filter: _filter,
@@ -222,6 +296,16 @@ class _GameTrophiesScreenState extends ConsumerState<GameTrophiesScreen> {
                         entry: entry,
                         revealed: _revealed,
                         expandedIds: _expanded,
+                        editable: inLibrary,
+                        isExpanded:
+                            _groupExpanded[visible.group.id] ??
+                            !visible.group.isDlc,
+                        onToggleCollapse: () => setState(() {
+                          final current =
+                              _groupExpanded[visible.group.id] ??
+                              !visible.group.isDlc;
+                          _groupExpanded[visible.group.id] = !current;
+                        }),
                         onToggle: _toggle,
                         onToggleGroup: _toggleGroup,
                         onReveal: (id) => setState(() => _revealed.add(id)),
@@ -672,6 +756,9 @@ class _GroupSection extends StatelessWidget {
     required this.entry,
     required this.revealed,
     required this.expandedIds,
+    required this.editable,
+    required this.isExpanded,
+    required this.onToggleCollapse,
     required this.onToggle,
     required this.onToggleGroup,
     required this.onReveal,
@@ -683,6 +770,9 @@ class _GroupSection extends StatelessWidget {
   final LibraryGame entry;
   final Set<String> revealed;
   final Set<String> expandedIds;
+  final bool editable;
+  final bool isExpanded;
+  final VoidCallback onToggleCollapse;
   final ValueChanged<Trophy> onToggle;
   final void Function(TrophyGroup group, bool earned) onToggleGroup;
   final ValueChanged<String> onReveal;
@@ -705,75 +795,110 @@ class _GroupSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            group.name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: onToggleCollapse,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        group.name,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (group.isDlc) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary.withValues(
+                                            alpha: 0.16,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'DLC',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primarySoft,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '$earnedInGroup / ${group.trophies.length} trophées',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        if (group.isDlc) ...[
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'DLC',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primarySoft,
-                              ),
+                          Tooltip(
+                            message: isExpanded ? 'Replier' : 'Déplier',
+                            child: Icon(
+                              isExpanded
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              size: 22,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '$earnedInGroup / ${group.trophies.length} trophées',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
-              _GroupToggleButton(
-                label: allEarned ? 'Tout décocher' : 'Tout cocher',
-                onTap: () => onToggleGroup(group, !allEarned),
-              ),
+              if (editable) ...[
+                const SizedBox(width: 10),
+                _GroupToggleButton(
+                  label: allEarned ? 'Tout décocher' : 'Tout cocher',
+                  onTap: () => onToggleGroup(group, !allEarned),
+                ),
+              ],
             ],
           ),
-          for (final trophy in trophies)
-            _TrophyItem(
-              entry: entry,
-              trophy: trophy,
-              earnedAt: entry.earned[trophy.id],
-              masked:
-                  trophy.hidden &&
-                  !entry.earned.containsKey(trophy.id) &&
-                  !revealed.contains(trophy.id),
-              expanded: expandedIds.contains(trophy.id),
-              onToggle: () => onToggle(trophy),
-              onReveal: () => onReveal(trophy.id),
-              onToggleExpand: () => onToggleExpand(trophy.id),
-            ),
+          if (isExpanded)
+            for (final trophy in trophies)
+              _TrophyItem(
+                entry: entry,
+                trophy: trophy,
+                earnedAt: entry.earned[trophy.id],
+                masked:
+                    trophy.hidden &&
+                    !entry.earned.containsKey(trophy.id) &&
+                    !revealed.contains(trophy.id),
+                expanded: expandedIds.contains(trophy.id),
+                onToggle: editable ? () => onToggle(trophy) : null,
+                onReveal: () => onReveal(trophy.id),
+                onToggleExpand: () => onToggleExpand(trophy.id),
+              ),
         ],
       ),
     );
@@ -827,7 +952,7 @@ class _TrophyItem extends StatelessWidget {
   final DateTime? earnedAt;
   final bool masked;
   final bool expanded;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle;
   final VoidCallback onReveal;
   final VoidCallback onToggleExpand;
 

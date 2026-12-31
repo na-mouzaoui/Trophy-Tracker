@@ -6,8 +6,8 @@ Application mobile Flutter pour suivre manuellement ses trophées PS4 et PS5 : c
 
 ## Périmètre V1
 
-- Recherche de jeux PS4 / PS5 et ajout à la bibliothèque.
-- Fiche jeu : trophées du jeu de base et des DLC, platine / or / argent / bronze, rareté, trophées secrets, traduction française quand disponible.
+- Recherche de jeux PS4 / PS5, consultation libre des trophées et ajout explicite à la bibliothèque.
+- Fiche jeu : trophées du jeu de base et des DLC en sections séparées et repliables, platine / or / argent / bronze, rareté, trophées secrets, traduction française quand disponible.
 - Cochage manuel, filtres Tous / Obtenus / Manquants, tout cocher / décocher par groupe, progression (pourcentage pondéré par type de trophée, comme sur PlayStation) et points trophées (15 / 30 / 90 / 300).
 - Détail d'un trophée : solution du guide, vidéos, astuce personnelle, liens externes.
 - Statistiques, export / import JSON, réinitialisation.

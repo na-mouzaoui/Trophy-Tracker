@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trophy_tracker/app/app.dart';
 import 'package:trophy_tracker/core/domain/guide.dart';
 import 'package:trophy_tracker/core/domain/models.dart';
+import 'package:trophy_tracker/core/network/psntl_client.dart';
 import 'package:trophy_tracker/features/guides/application/guide_service.dart';
 import 'package:trophy_tracker/features/guides/application/translation_service.dart';
 import 'package:trophy_tracker/features/library/application/library_providers.dart';
@@ -40,6 +41,46 @@ LibraryGame _demoEntry() {
               type: TrophyType.silver,
               hidden: true,
               rarity: 12.5,
+            ),
+          ],
+        ),
+      ],
+    ),
+    earned: const {},
+    addedAt: DateTime(2026),
+  );
+}
+
+LibraryGame _dlcEntry() {
+  return LibraryGame(
+    game: const GameDetail(
+      slug: 'dlc-demo-ps5',
+      title: 'Nebula Drift',
+      platform: 'PS5',
+      groups: [
+        TrophyGroup(
+          id: 'base',
+          name: 'Jeu de base',
+          isDlc: false,
+          trophies: [
+            Trophy(
+              id: '1',
+              name: 'Trophée de base',
+              description: 'Base.',
+              type: TrophyType.bronze,
+            ),
+          ],
+        ),
+        TrophyGroup(
+          id: 'dlc-1',
+          name: 'Extension Stellaire',
+          isDlc: true,
+          trophies: [
+            Trophy(
+              id: '2',
+              name: 'Trophée du DLC',
+              description: 'DLC.',
+              type: TrophyType.silver,
             ),
           ],
         ),
@@ -105,7 +146,18 @@ class _FakeRepository implements LibraryRepository {
       _games.any((entry) => entry.game.slug == slug);
 
   @override
-  Future<void> importGame(GameDetail detail) async {}
+  Future<void> importGame(GameDetail detail) async {
+    if (_games.any((entry) => entry.game.slug == detail.slug)) return;
+    _games = [
+      ..._games,
+      LibraryGame(
+        game: detail,
+        earned: const {},
+        addedAt: DateTime(2026, 12, 31),
+      ),
+    ];
+    _controller.add(_games);
+  }
 
   @override
   Future<void> toggleTrophy(String gameSlug, String trophyId) async {
@@ -186,6 +238,26 @@ class _FakeTranslationService implements TranslationService {
     if (fail) throw const TranslationException('échec');
     return 'Traduction française de la solution.';
   }
+}
+
+class _FakePsntlClient extends PsntlClient {
+  _FakePsntlClient(this.detail);
+
+  final GameDetail detail;
+
+  @override
+  Future<List<GameSearchResult>> search(String query) async => [
+    GameSearchResult(
+      slug: detail.slug,
+      title: detail.title,
+      platform: detail.platform,
+      trophyCount: detail.totalTrophies,
+    ),
+  ];
+
+  @override
+  Future<GameDetail> fetchGame(String slug, {String lang = 'fr'}) async =>
+      detail;
 }
 
 class _FakeSettingsRepository implements SettingsRepository {
@@ -278,6 +350,37 @@ void main() {
       // 15 points de bronze sur 45 points (bronze + argent) = 33 %.
       expect(find.text('33 %'), findsWidgets);
       expect(find.textContaining('Obtenu le'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'les trophées du jeu de base et des DLC sont séparés et pliables',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpApp(tester, _FakeRepository([_dlcEntry()]));
+      await tester.tap(find.text('Nebula Drift'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jeu de base'), findsOneWidget);
+      expect(find.text('Extension Stellaire'), findsOneWidget);
+      expect(find.text('Trophée de base'), findsOneWidget);
+      // Le DLC est replié par défaut.
+      expect(find.text('Trophée du DLC'), findsNothing);
+      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
+
+      await tester.tap(find.text('Extension Stellaire'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trophée du DLC'), findsOneWidget);
+
+      await tester.tap(find.text('Jeu de base'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trophée de base'), findsNothing);
+      expect(find.text('Trophée du DLC'), findsOneWidget);
     },
   );
 
@@ -453,6 +556,49 @@ void main() {
 
     expect(find.text('Solution française de PSTHC.'), findsOneWidget);
     expect(find.text('Réessayer la traduction'), findsNothing);
+  });
+
+  testWidgets('consulter un jeu ne l’ajoute pas ; le bouton Ajouter l’ajoute', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeRepository();
+    final detail = _demoEntry().game;
+    await _pumpApp(
+      tester,
+      repository,
+      extraOverrides: [
+        psntlClientProvider.overrideWithValue(_FakePsntlClient(detail)),
+      ],
+    );
+
+    await tester.tap(find.byIcon(Icons.search_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'nebula');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nebula Drift'), findsOneWidget);
+    expect(find.text('Ajouter'), findsOneWidget);
+
+    await tester.tap(find.text('Nebula Drift'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ajouter à la bibliothèque'), findsOneWidget);
+    expect(find.text('Tout cocher'), findsNothing);
+    expect(await repository.hasGame('demo-ps5'), isFalse);
+
+    await tester.tap(find.text('Ajouter à la bibliothèque'));
+    await tester.pumpAndSettle();
+
+    expect(await repository.hasGame('demo-ps5'), isTrue);
+    expect(find.text('Ajouter à la bibliothèque'), findsNothing);
+    expect(find.text('Tout cocher'), findsOneWidget);
+    expect(find.byTooltip('Retirer ce jeu'), findsOneWidget);
   });
 
   testWidgets('les paramètres permettent de choisir la source PSTHC', (
